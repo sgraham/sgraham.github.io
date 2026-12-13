@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simple and Efficient Construction of Static Single Assignment Form</title>
+<style>
+:root { --fg: #1d1d1f; --bg: #fdfdfb; --muted: #666; --rule: #ddd; --code-bg: #f3f2ee; --grey: #d4d4d4; }
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #e4e2dc; --bg: #1b1b1d; --muted: #9a9a9a; --rule: #3a3a3a; --code-bg: #26262a; --grey: #4a4a50; }
+}
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0 auto; max-width: 40rem; padding: 1.2rem 1.1rem 4rem;
+  font: 1.06rem/1.6 Charter, "Iowan Old Style", Georgia, serif;
+  color: var(--fg); background: var(--bg);
+  hyphens: auto; -webkit-hyphens: auto;
+}
+h1 { font-size: 1.55rem; line-height: 1.25; margin: 0.5rem 0 0.8rem; }
+h2 { font-size: 1.3rem; margin: 2.4rem 0 0.6rem; }
+h3 { font-size: 1.08rem; margin: 1.8rem 0 0.4rem; }
+h2 .n, h3 .n { color: var(--muted); margin-right: 0.45em; font-weight: normal; }
+p { margin: 0.7rem 0; }
+a { color: inherit; }
+.note { font-size: 0.88rem; color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 0.8rem; }
+.authors { margin: 0.3rem 0; }
+.affil { font-size: 0.9rem; color: var(--muted); margin: 0.1rem 0; }
+.abstract { margin: 1.4rem 0; padding: 0.2rem 0 0.2rem 1rem; border-left: 3px solid var(--rule); font-size: 0.98rem; }
+pre, code, .alg-name { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+code { font-size: 0.9em; }
+pre {
+  font-size: 0.8rem; line-height: 1.45; background: var(--code-bg);
+  padding: 0.7rem 0.8rem; border-radius: 6px; overflow-x: auto; margin: 0;
+  hyphens: none; -webkit-hyphens: none;
+}
+.code .c, pre .c { font-style: italic; color: var(--muted); }
+pre b { font-weight: 700; }
+figure { margin: 1.4rem 0; }
+figcaption { font-size: 0.88rem; line-height: 1.45; margin-top: 0.5rem; }
+figcaption b { font-weight: 700; }
+.panels { display: flex; flex-wrap: wrap; gap: 0.9rem 1.2rem; align-items: flex-end; justify-content: center; }
+.panel { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.panel pre { width: max-content; max-width: 100%; }
+.panel .sub { font-size: 0.82rem; color: var(--muted); margin-top: 0.3rem; text-align: center; max-width: 14rem; }
+svg { height: auto; max-width: 100%; display: block; }
+svg [stroke="black"] { stroke: var(--fg); }
+svg [fill="black"] { fill: var(--fg); }
+svg [fill="lightgrey"], svg [fill="#d3d3d3"] { fill: var(--grey); }
+svg [stroke="lightgrey"], svg [stroke="#d3d3d3"] { stroke: var(--grey); }
+svg text { fill: var(--fg); }
+.alg { margin: 1.4rem 0; }
+.alg .cap { font-size: 0.88rem; text-align: center; margin-top: 0.4rem; }
+.math { white-space: nowrap; }
+.display { margin: 0.9rem 0; padding: 0.5rem 0.8rem; overflow-x: auto; text-align: center; }
+.thm { margin: 1rem 0; }
+.thm > b:first-child { font-weight: 700; }
+.thm.stmt { font-style: italic; }
+.thm.stmt b, .thm.stmt .up { font-style: normal; }
+.qed { float: right; }
+ul.items { padding-left: 1.2rem; }
+ul.items li { margin: 0.35rem 0; }
+dl.opts dt { font-weight: 700; margin-top: 0.6rem; }
+dl.opts dd { margin: 0.1rem 0 0 1.2rem; }
+.fn { font-size: 0.86rem; color: var(--muted); border-top: 1px solid var(--rule); margin-top: 0.8rem; padding-top: 0.4rem; }
+sup.fnref { font-size: 0.7em; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; font-size: 0.78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th, td { padding: 0.22rem 0.5rem; text-align: right; }
+th { font-weight: 600; border-bottom: 1px solid var(--fg); }
+thead tr:first-child th { border-bottom: 1px solid var(--rule); }
+td:first-child, th:first-child { text-align: left; position: sticky; left: 0; background: var(--bg); }
+tr.sum td { border-top: 1px solid var(--fg); font-weight: 600; }
+.group-l { border-left: 1px solid var(--rule); }
+caption { caption-side: bottom; text-align: left; font-size: 0.86rem; padding-top: 0.5rem; white-space: normal; }
+ol.refs { padding-left: 1.6rem; font-size: 0.9rem; }
+ol.refs li { margin: 0.4rem 0; }
+.toc { font-size: 0.92rem; }
+.toc ol { padding-left: 1.3rem; margin: 0.2rem 0; }
+.code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.8rem; line-height: 1.45;
+  background: var(--code-bg); padding: 0.7rem 0.8rem; border-radius: 6px; hyphens: none; -webkit-hyphens: none;
+}
+.code .ln { padding-left: calc(var(--i, 0) * 4ch + 4ch); text-indent: -4ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.code .blank { height: 1.45em; }
+</style>
+</head>
+<body>
+
+<p class="note">An HTML transcription of the authors' PDF (CC 2013, LNCS 7791), for
+reading on small screens. Figures are redrawn. The text, algorithms, and
+tables follow the paper.</p>
+
+<h1>Simple and Efficient Construction of Static Single Assignment Form</h1>
+
+<p class="authors">Matthias Braun<sup>1</sup>, Sebastian Buchwald<sup>1</sup>,
+Sebastian Hack<sup>2</sup>, Roland Leißa<sup>2</sup>, Christoph
+Mallon<sup>2</sup>, and Andreas Zwinkau<sup>1</sup></p>
+<p class="affil"><sup>1</sup> Karlsruhe Institute of Technology, {matthias.braun,buchwald,zwinkau}@kit.edu</p>
+<p class="affil"><sup>2</sup> Saarland University, {hack,leissa,mallon}@cs.uni-saarland.de</p>
+
+<div class="abstract"><p><b>Abstract.</b> We present a simple SSA construction
+algorithm, which allows direct translation from an abstract syntax tree or
+bytecode into an SSA-based intermediate representation. The algorithm
+requires no prior analysis and ensures that even during construction the
+intermediate representation is in SSA form. This allows the application of
+SSA-based optimizations during construction. After completion, the
+intermediate representation is in minimal and pruned SSA form. In spite of
+its simplicity, the runtime of our algorithm is on par with Cytron et al.’s
+algorithm.</p></div>
+
+<nav class="toc"><ol>
+<li><a href="#s1">Introduction</a></li>
+<li><a href="#s2">Simple SSA Construction</a>
+  <ol><li><a href="#s2-1">Local Value Numbering</a></li><li><a href="#s2-2">Global Value Numbering</a></li><li><a href="#s2-3">Handling Incomplete CFGs</a></li></ol></li>
+<li><a href="#s3">Optimizations</a>
+  <ol><li><a href="#s3-1">On-the-fly Optimizations</a></li><li><a href="#s3-2">Minimal SSA Form for Arbitrary Control Flow</a></li><li><a href="#s3-3">Reducing the Number of Temporary φ Functions</a></li></ol></li>
+<li><a href="#s4">Properties of our Algorithm</a>
+  <ol><li><a href="#s4-1">Time Complexity</a></li></ol></li>
+<li><a href="#s5">Other Applications of the Algorithm</a>
+  <ol><li><a href="#s5-1">SSA Reconstruction</a></li><li><a href="#s5-2">CPS Construction</a></li></ol></li>
+<li><a href="#s6">Evaluation</a>
+  <ol><li><a href="#s6-1">Comparison to Cytron et al.’s Algorithm</a></li><li><a href="#s6-2">Effect of On-The-Fly Optimization</a></li><li><a href="#s6-3">Conclusion</a></li></ol></li>
+<li><a href="#s7">Related Work</a></li>
+<li><a href="#s8">Conclusions</a></li>
+</ol></nav>
+
+<h2 id="s1"><span class="n">1</span>Introduction</h2>
+
+<p>Many modern compilers feature intermediate representations (IR) based on
+the static single assignment form (SSA form). SSA was conceived to make
+program analyses more efficient by compactly representing use-def chains.
+Over the last years, it turned out that the SSA form not only helps to make
+analyses more efficient but also easier to implement, test, and debug. Thus,
+modern compilers such as the Java HotSpot VM [<a href="#r14">14</a>], LLVM
+[<a href="#r2">2</a>], and libFirm [<a href="#r1">1</a>] exclusively base
+their intermediate representation on the SSA form.</p>
+
+<p>The first algorithm to efficiently construct the SSA form was introduced
+by Cytron et al. [<a href="#r10">10</a>]. One reason, why this algorithm
+still is very popular, is that it guarantees a form of minimality on the
+number of placed φ functions. However, for compilers that are entirely
+SSA-based, this algorithm has a significant drawback: Its input program has
+to be represented as a control flow graph (CFG) in non-SSA form. Hence, if
+the compiler wants to construct SSA from the input language (be it given by
+an abstract syntax tree or some bytecode format), it has to take a detour
+through a non-SSA CFG in order to apply Cytron et al.’s algorithm.
+Furthermore, to guarantee the minimality of the φ function placement, Cytron
+et al.’s algorithm relies on several other analyses and transformations: To
+calculate the locations where φ functions have to be placed, it computes a
+dominance tree and the iterated dominance frontiers. To avoid placing dead φ
+functions, liveness analyses or dead code elimination has to be performed
+[<a href="#r7">7</a>]. Both, requiring a CFG and relying on other analyses,
+make it inconvenient to use this algorithm in an SSA-centric compiler.</p>
+
+<p>Modern SSA-based compilers take different approaches to construct SSA:
+For example, LLVM uses Cytron et al.’s algorithm and mimics the non-SSA CFG
+by putting all local variables into memory (which is usually not in
+SSA-form). This comes at the cost of expressing simple definitions and uses
+of those variables using memory operations. Our measurements show that 25% of
+all instructions generated by the LLVM front end are of this kind:
+immediately after the construction of the IR they are removed by SSA
+construction.</p>
+
+<p>Other compilers, such as the Java HotSpot VM, do not use Cytron et al.’s
+algorithm at all because of the inconveniences described above. However,
+they also have the problem that they do not compute minimal and/or pruned
+SSA form, that is, they insert superfluous and/or dead φ functions.</p>
+
+<p>In this paper, we</p>
+<ul class="items">
+<li>present a simple, novel SSA construction algorithm, which does neither
+require dominance nor iterated dominance frontiers, and thus is suited to
+construct an SSA-based intermediate representation directly from an AST
+(<a href="#s2">Section 2</a>),</li>
+<li>show how to combine this algorithm with on-the-fly optimizations to
+reduce the footprint during IR construction (<a href="#s3-1">Section 3.1</a>),</li>
+<li>describe a post pass that establishes minimal SSA form for arbitrary
+programs (<a href="#s3-2">Section 3.2</a>),</li>
+<li>prove that the SSA construction algorithm constructs pruned SSA form for
+all programs and minimal SSA form for programs with reducible control flow
+(<a href="#s4">Section 4</a>),</li>
+<li>show that the algorithm can also be applied in related domains, like
+translating an imperative program to a functional continuation-passing style
+(CPS) program or reconstructing SSA form after transformations, such as live
+range splitting or rematerialization, have added further definitions to an
+SSA value (<a href="#s5">Section 5</a>),</li>
+<li>demonstrate the efficiency and simplicity of the algorithm by
+implementing it in Clang and comparing it with Clang/LLVM’s implementation
+of Cytron et al.’s algorithm (<a href="#s6">Section 6</a>).</li>
+</ul>
+
+<p>To the best of our knowledge, the algorithm presented in this paper is
+the first to construct minimal and pruned SSA on reducible CFGs without
+depending on other analyses.</p>
+
+<h2 id="s2"><span class="n">2</span>Simple SSA Construction</h2>
+
+<p>In the following, we describe our algorithm to construct SSA form. It
+significantly differs from Cytron et al.’s algorithm in its basic idea.
+Cytron et al.’s algorithm is an eager approach operating in forwards
+direction: First, the algorithm collects all definitions of a variable.
+Then, it calculates the placement of corresponding φ functions and, finally,
+pushes these definitions down to the uses of the variable. In contrast, our
+algorithm works backwards in a lazy fashion: Only when a variable is used,
+we query its reaching definition. If it is unknown at the current location,
+we will search backwards through the program. We insert φ functions at join
+points in the CFG along the way, until we find the desired definition. We
+employ memoization to avoid repeated look-ups.</p>
+
+<p>This process consists of several steps, which we explain in detail in the
+rest of this section. First, we consider a single basic block. Then, we
+extend the algorithm to whole CFGs. Finally, we show how to handle
+incomplete CFGs, which usually emerge when translating an AST to IR.</p>
+
+<h3 id="s2-1"><span class="n">2.1</span>Local Value Numbering</h3>
+
+<figure id="f1">
+<div class="panels">
+<div class="panel"><pre>a ← 42;
+b ← a;
+c ← a + b;
+
+a ← c + 23;
+c ← a + d;</pre><div class="sub">(a) Source program</div></div>
+<div class="panel"><pre>v<sub>1</sub>: 42
+
+v<sub>2</sub>: v<sub>1</sub> + v<sub>1</sub>
+v<sub>3</sub>: 23
+v<sub>4</sub>: v<sub>2</sub> + v<sub>3</sub>
+v<sub>5</sub>: v<sub>4</sub> + v<sub>?</sub></pre><div class="sub">(b) SSA form</div></div>
+</div>
+<figcaption><b>Fig. 1.</b> Example for local value numbering</figcaption>
+</figure>
+
+<p>When translating a source program, the IR for a sequence of statements
+usually ends up in a single basic block. We process these statements in
+program execution order and for each basic block we keep a mapping from each
+source variable to its current defining expression. When encountering an
+assignment to a variable, we record the IR of the right-hand side of the
+assignment as current definition of the variable. Accordingly, when a
+variable is read, we look up its current definition (see
+<a href="#a1">Algorithm 1</a>). This process is well known in literature as
+local value numbering [<a href="#r9">9</a>]. When local value numbering for
+one block is finished, we call this block <i>filled</i>. Particularly,
+successors may only be added to a filled block. This property will later be
+used when handling incomplete CFGs.</p>
+
+<div class="alg" id="a1"><div class="code"><div class="ln" style="--i:0">writeVariable(variable, block, value):</div><div class="ln" style="--i:1">currentDef[variable][block] ← value</div><div class="ln blank"></div><div class="ln" style="--i:0">readVariable(variable, block):</div><div class="ln" style="--i:1"><b>if</b> currentDef[variable] contains block:</div><div class="ln" style="--i:2"><span class="c"># local value numbering</span></div><div class="ln" style="--i:2"><b>return</b> currentDef[variable][block]</div><div class="ln" style="--i:1"><span class="c"># global value numbering</span></div><div class="ln" style="--i:1"><b>return</b> readVariableRecursive(variable, block)</div></div>
+<div class="cap">Algorithm 1: Implementation of local value numbering</div></div>
+
+<p>A sample program and the result of this process is illustrated in
+<a href="#f1">Figure 1</a>. For the sake of presentation, we denote each SSA
+value by a name v<sub>i</sub>.<sup class="fnref"><a href="#fn1" id="fnr1">1</a></sup>
+In a concrete implementation, we would just refer to the representation of
+the expression. The names have no meaning otherwise, in particular they are
+not local variables in the sense of an imperative language.</p>
+
+<p>Now, a problem occurs if a variable is read before it is assigned in a
+basic block. This can be seen in the example for the variable d and its
+corresponding value v<sub>?</sub>. In this case, d’s definition is found on a
+path from the CFG’s root to the current block. Moreover, multiple definitions
+in the source program may reach the same use. The next section shows how to
+extend local value numbering to handle these situations.</p>
+
+<p class="fn" id="fn1"><a href="#fnr1">1</a>. This acts like a let binding in a
+functional language. In fact, SSA form is a kind of functional
+representation [<a href="#r3">3</a>].</p>
+
+<h3 id="s2-2"><span class="n">2.2</span>Global Value Numbering</h3>
+
+<figure id="f2">
+<div class="panels">
+<div class="panel"><pre>x ← ...
+<b>while</b> (...)
+
+{
+    <b>if</b> (...) {
+        x ← ...
+    }
+
+}
+use(x)</pre><div class="sub">(a) Source Program</div></div>
+<div class="panel"><pre>v<sub>0</sub>: ...
+while (...)
+    v<sub>2</sub>: φ(v<sub>0</sub>, v<sub>3</sub>)
+{
+    <b>if</b> (...) {
+        v<sub>1</sub>: ...
+    }
+    v<sub>3</sub>: φ(v<sub>1</sub>, v<sub>2</sub>)
+}
+use(v<sub>2</sub>)</pre><div class="sub">(b) SSA form</div></div>
+<div class="panel"><svg width="161" style="max-width:185px; width:185px" role="img"
+ viewBox="0.00 0.00 161.00 256.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 252.4)">
+<g>
+<polygon fill="none" stroke="black" points="132,-248.4 78,-248.4 78,-226.8 132,-226.8 132,-248.4"/>
+<text xml:space="preserve" text-anchor="start" x="93.38" y="-234.6" font-family="Helvetica,sans-Serif" font-size="11.00">v₀: ...</text>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="137.01,-190.8 72.99,-190.8 72.99,-169.2 137.01,-169.2 137.01,-190.8"/>
+<text xml:space="preserve" text-anchor="start" x="78.75" y="-177" font-family="Helvetica,sans-Serif" font-size="11.00">v₂: φ(v₀, v₃)</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M105,-226.4C105,-218.64 105,-207.78 105,-198.62"/>
+<polygon fill="black" stroke="black" points="107.1,-198.65 105,-192.65 102.9,-198.65 107.1,-198.65"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="97.6,-133.2 72.4,-133.2 72.4,-115.2 97.6,-115.2 97.6,-133.2"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M101.33,-169.13C98.34,-161.09 94.07,-149.6 90.64,-140.38"/>
+<polygon fill="black" stroke="black" points="92.71,-139.9 88.65,-135.01 88.77,-141.37 92.71,-139.9"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="153,-21.6 99,-21.6 99,0 153,0 153,-21.6"/>
+<text xml:space="preserve" text-anchor="start" x="109.5" y="-7.8" font-family="Helvetica,sans-Serif" font-size="11.00">use(v₂)</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M106.28,-168.79C109.78,-140.98 119.49,-63.61 123.84,-28.96"/>
+<polygon fill="black" stroke="black" points="125.88,-29.59 124.55,-23.38 121.71,-29.07 125.88,-29.59"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="54,-79.2 0,-79.2 0,-57.6 54,-57.6 54,-79.2"/>
+<text xml:space="preserve" text-anchor="start" x="15.38" y="-65.4" font-family="Helvetica,sans-Serif" font-size="11.00">v₁: ...</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M75.94,-114.79C67.15,-106.64 53.62,-94.09 43.01,-84.25"/>
+<polygon fill="black" stroke="black" points="44.71,-82.96 38.88,-80.42 41.85,-86.04 44.71,-82.96"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="97.6,-77.4 72.4,-77.4 72.4,-59.4 97.6,-59.4 97.6,-77.4"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M85,-114.79C85,-106.85 85,-94.74 85,-85.02"/>
+<polygon fill="black" stroke="black" points="87.1,-85.08 85,-79.08 82.9,-85.08 87.1,-85.08"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="81.01,-21.6 16.99,-21.6 16.99,0 81.01,0 81.01,-21.6"/>
+<text xml:space="preserve" text-anchor="start" x="22.75" y="-7.8" font-family="Helvetica,sans-Serif" font-size="11.00">v₃: φ(v₁, v₂)</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M31.04,-57.2C34.17,-49.29 38.58,-38.14 42.25,-28.87"/>
+<polygon fill="black" stroke="black" points="44.18,-29.69 44.43,-23.34 40.27,-28.15 44.18,-29.69"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M79.69,-59.2C74.43,-51.07 66.22,-38.39 59.62,-28.2"/>
+<polygon fill="black" stroke="black" points="61.4,-27.09 56.38,-23.2 57.88,-29.37 61.4,-27.09"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M82.01,-10.8C84.96,-10.8 105.92,-54.86 107,-57.6 128.04,-110.81 136.51,-155.59 138.13,-172.63"/>
+<polygon fill="black" stroke="black" points="136.03,-172.45 138.03,-178.49 140.23,-172.52 136.03,-172.45"/>
+</g>
+</g>
+</svg><div class="sub">(c) Control flow graph</div></div>
+</div>
+<figcaption><b>Fig. 2.</b> Example for global value numbering</figcaption>
+</figure>
+
+<p>If a block currently contains no definition for a variable, we
+recursively look for a definition in its predecessors. If the block has a
+single predecessor, just query it recursively for a definition. Otherwise,
+we collect the definitions from all predecessors and construct a φ function,
+which joins them into a single new value. This φ function is recorded as
+current definition in this basic block.</p>
+
+<p>Looking for a value in a predecessor might in turn lead to further
+recursive look-ups. Due to loops in the program, those might lead to endless
+recursion. Therefore, <i>before recursing</i>, we first create the φ function
+without operands and record it as the current definition for the variable in
+the block. Then, we determine the φ function’s operands. If a recursive
+look-up arrives back at the block, this φ function will provide a definition
+and the recursion will end. <a href="#a2">Algorithm 2</a> shows pseudocode to
+perform global value numbering. Its first condition will be used to handle
+incomplete CFGs, so for now assume it is always false.</p>
+
+<p><a href="#f2">Figure 2</a> shows this process. For presentation, the
+indices of the values v<sub>i</sub> are assigned in the order in which the
+algorithm inserts them. We assume that the loop is constructed before x is
+read, i.e., v<sub>0</sub> and v<sub>1</sub> are recorded as definitions for
+x by local value numbering and only then the statement after the loop looks
+up x. As there is no definition for x recorded in the block after the loop,
+we perform a recursive look-up. The block has only a single predecessor, so
+no φ function is needed here. This predecessor is the loop header, which also
+has no definition for x and has two predecessors. Thus, we place an
+operandless φ function v<sub>2</sub>. Its first operand is the value
+v<sub>0</sub> flowing into the loop. The second operand requires further
+recursion. The φ function v<sub>3</sub> is created and gets its operands from
+its direct predecessors. In particular, v<sub>2</sub> placed earlier breaks
+the recursion.</p>
+
+<p>Recursive look-up might leave redundant φ functions. We call a φ function
+<i>v</i><sub>φ</sub> <i>trivial</i> iff it just references itself and one
+other value <i>v</i> any number of times:</p>
+<p class="display"><span class="math">∃<i>v</i> ∈ <i>V</i>:
+<i>v</i><sub>φ</sub>: φ(<i>x</i><sub>1</sub>, …, <i>x</i><sub><i>n</i></sub>)</span>
+&nbsp; <span class="math"><i>x</i><sub><i>i</i></sub> ∈ {<i>v</i><sub>φ</sub>, <i>v</i>}</span>.</p>
+<p>Such a φ function can be removed and the value <i>v</i> is used instead
+(see <a href="#a3">Algorithm 3</a>). As a special case, the φ function might
+use no other value besides itself. This means that it is either unreachable
+or in the start block. We replace it by an undefined value.</p>
+
+<div class="alg" id="a2"><div class="code"><div class="ln" style="--i:0">readVariableRecursive(variable, block):</div><div class="ln" style="--i:1"><b>if</b> block <b>not in</b> sealedBlocks:</div><div class="ln" style="--i:2"><span class="c"># Incomplete CFG</span></div><div class="ln" style="--i:2">val ← new Phi(block)</div><div class="ln" style="--i:2">incompletePhis[block][variable] ← val</div><div class="ln" style="--i:1"><b>else if</b> |block.preds| = 1:</div><div class="ln" style="--i:2"><span class="c"># Optimize the common case of one predecessor: No phi needed</span></div><div class="ln" style="--i:2">val ← readVariable(variable, block.preds[0])</div><div class="ln" style="--i:1"><b>else</b>:</div><div class="ln" style="--i:2"><span class="c"># Break potential cycles with operandless phi</span></div><div class="ln" style="--i:2">val ← new Phi(block)</div><div class="ln" style="--i:2">writeVariable(variable, block, val)</div><div class="ln" style="--i:2">val ← addPhiOperands(variable, val)</div><div class="ln" style="--i:1">writeVariable(variable, block, val)</div><div class="ln" style="--i:1"><b>return</b> val</div><div class="ln blank"></div><div class="ln" style="--i:0">addPhiOperands(variable, phi):</div><div class="ln" style="--i:1"><span class="c"># Determine operands from predecessors</span></div><div class="ln" style="--i:1"><b>for</b> pred <b>in</b> phi.block.preds:</div><div class="ln" style="--i:2">phi.appendOperand(readVariable(variable, pred))</div><div class="ln" style="--i:1"><b>return</b> tryRemoveTrivialPhi(phi)</div></div>
+<div class="cap">Algorithm 2: Implementation of global value numbering</div></div>
+
+<div class="alg" id="a3"><div class="code"><div class="ln" style="--i:0">tryRemoveTrivialPhi(phi):</div><div class="ln" style="--i:1">same ← None</div><div class="ln" style="--i:1"><b>for</b> op <b>in</b> phi.operands:</div><div class="ln" style="--i:2"><b>if</b> op = same || op = phi:</div><div class="ln" style="--i:3"><b>continue</b> <span class="c"># Unique value or self-reference</span></div><div class="ln" style="--i:2"><b>if</b> same ≠ None:</div><div class="ln" style="--i:3"><b>return</b> phi <span class="c"># The phi merges at least two values: not trivial</span></div><div class="ln" style="--i:2">same ← op</div><div class="ln" style="--i:1"><b>if</b> same = None:</div><div class="ln" style="--i:2">same ← new Undef() <span class="c"># The phi is unreachable or in the start block</span></div><div class="ln" style="--i:1">users ← phi.users.remove(phi) <span class="c"># Remember all users except the phi itself</span></div><div class="ln" style="--i:1">phi.replaceBy(same) <span class="c"># Reroute all uses of phi to same and remove phi</span></div><div class="ln blank"></div><div class="ln" style="--i:1"><span class="c"># Try to recursively remove all phi users, which might have become trivial</span></div><div class="ln" style="--i:1"><b>for</b> use <b>in</b> users:</div><div class="ln" style="--i:2"><b>if</b> use is a Phi:</div><div class="ln" style="--i:3">tryRemoveTrivialPhi(use)</div><div class="ln" style="--i:1"><b>return</b> same</div></div>
+<div class="cap">Algorithm 3: Detect and recursively remove a trivial φ function</div></div>
+
+<p>Moreover, if a φ function could be successfully replaced, other φ
+functions using this replaced value might become trivial as well. For this
+reason, we apply this simplification recursively on all of these users.</p>
+
+<p>This approach works for all acyclic language constructs. In this case, we
+can fill all predecessors of a block before processing it. The recursion will
+only search in already filled blocks. This ensures that we retrieve the
+latest definition for each variable from the predecessors. For example, in an
+if-then-else statement the block containing the condition can be filled
+before the then and else branches are processed. Accordingly, after the two
+branches are completed, the block joining the branches is filled. This
+approach also works when reading a variable after a loop has been
+constructed. But when reading a variable within a loop, which is under
+construction, some predecessors—at least the jump back to the head of the
+loop—are missing.</p>
+
+<h3 id="s2-3"><span class="n">2.3</span>Handling Incomplete CFGs</h3>
+
+<p>We call a basic block <i>sealed</i> if no further predecessors will be
+added to the block. As only filled blocks may have successors, predecessors
+are always filled. Note that a sealed block is not necessarily filled.
+Intuitively, a filled block contains all its instructions and can provide
+variable definitions for its successors. Conversely, a sealed block may look
+up variable definitions in its predecessors as all predecessors are
+known.</p>
+
+<div class="alg" id="a4"><div class="code"><div class="ln" style="--i:0">sealBlock(block):</div><div class="ln" style="--i:1"><b>for</b> variable <b>in</b> incompletePhis[block]:</div><div class="ln" style="--i:2">addPhiOperands(variable, incompletePhis[block][variable])</div><div class="ln" style="--i:1">sealedBlocks.add(block)</div></div>
+<div class="cap">Algorithm 4: Handling incomplete CFGs</div></div>
+
+<p>But how to handle a look-up of a variable in an unsealed block, which has
+no current definition for this variable? In this case, we place an
+operandless φ function into the block and record it as proxy definition (see
+first case in <a href="#a2">Algorithm 2</a>). Further, we maintain a set
+<i>incompletePhis</i> of these proxies per block. When later on a block gets
+sealed, we add operands to these φ functions (see
+<a href="#a4">Algorithm 4</a>). Again, when the φ function is complete, we
+check whether it is trivial.</p>
+
+<p>Sealing a block is an explicit action during IR construction. We
+illustrate how to incorporate this step by the example of constructing the
+while loop seen in <a href="#f3">Figure 3a</a>. First, we construct the
+<i>while header</i> block and add a control flow edge from the <i>while
+entry</i> block to it. Since the jump from the <i>body exit</i> needs to be
+added later, we cannot seal the <i>while header</i> yet. Next, we create the
+<i>body entry</i> and <i>while exit</i> blocks and add the conditional control
+flow from the <i>while header</i> to these two blocks. No further predecessors
+will be added to the <i>body entry</i> block, so we seal it now. The <i>while
+exit</i> block might get further predecessors due to <code>break</code>
+instructions in the loop body. Now we fill the loop body. This might include
+further inner control structures, like an <code>if</code> shown in
+<a href="#f3">Figure 3b</a>. Finally, they converge at the <i>body exit</i>
+block. All the blocks forming the body are sealed at this point. Now we add
+the edge back to the <i>while header</i> and seal the <i>while header</i>. The
+loop is completed. In the last step, we seal the <i>while exit</i> block and
+then continue IR construction with the source statement after the while
+loop.</p>
+
+<figure id="f3">
+<div class="panels">
+<div class="panel"><svg width="136" style="max-width:156px; width:156px" role="img"
+ viewBox="0.00 0.00 136.00 215.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 211.04)">
+<g>
+<polygon fill="none" stroke="black" points="94.77,-207.04 31.5,-207.04 31.5,-182.28 94.77,-182.28 94.77,-207.04"/>
+<text xml:space="preserve" text-anchor="start" x="37.26" y="-194.71" font-family="Helvetica,sans-Serif" font-size="11.00">while entry</text>
+<text xml:space="preserve" text-anchor="start" x="42.51" y="-186.56" font-family="Helvetica,sans-Serif" font-size="8.00">seal 0 · fill 1</text>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="99.65,-146.28 26.63,-146.28 26.63,-121.52 99.65,-121.52 99.65,-146.28"/>
+<text xml:space="preserve" text-anchor="start" x="32.39" y="-133.95" font-family="Helvetica,sans-Serif" font-size="11.00">while header</text>
+<text xml:space="preserve" text-anchor="start" x="42.51" y="-125.8" font-family="Helvetica,sans-Serif" font-size="8.00">seal 7 · fill 2</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M63.14,-182.05C63.14,-174 63.14,-163.11 63.14,-153.81"/>
+<polygon fill="black" stroke="black" points="65.24,-154 63.14,-148 61.04,-154 65.24,-154"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="65.02,-85.52 3.25,-85.52 3.25,-60.76 65.02,-60.76 65.02,-85.52"/>
+<text xml:space="preserve" text-anchor="start" x="9.01" y="-73.19" font-family="Helvetica,sans-Serif" font-size="11.00">body entry</text>
+<text xml:space="preserve" text-anchor="start" x="13.51" y="-65.04" font-family="Helvetica,sans-Serif" font-size="8.00">seal 3 · fill 4</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M57.41,-121.29C53.31,-113 47.73,-101.69 43.06,-92.22"/>
+<polygon fill="black" stroke="black" points="45.06,-91.53 40.52,-87.08 41.29,-93.39 45.06,-91.53"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="128.02,-24.76 72.25,-24.76 72.25,0 128.02,0 128.02,-24.76"/>
+<text xml:space="preserve" text-anchor="start" x="78.01" y="-12.43" font-family="Helvetica,sans-Serif" font-size="11.00">while exit</text>
+<text xml:space="preserve" text-anchor="start" x="79.51" y="-4.28" font-family="Helvetica,sans-Serif" font-size="8.00">seal 8 · fill 9</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M66.68,-121.44C73.08,-100.79 86.58,-57.16 94.34,-32.11"/>
+<polygon fill="black" stroke="black" points="96.33,-32.78 96.1,-26.43 92.32,-31.54 96.33,-32.78"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="54.27,-24.76 0,-24.76 0,0 54.27,0 54.27,-24.76"/>
+<text xml:space="preserve" text-anchor="start" x="5.76" y="-12.43" font-family="Helvetica,sans-Serif" font-size="11.00">body exit</text>
+<text xml:space="preserve" text-anchor="start" x="6.51" y="-4.28" font-family="Helvetica,sans-Serif" font-size="8.00">seal 5 · fill 6</text>
+</g>
+<g>
+<path fill="none" stroke="black" stroke-dasharray="1,5" d="M32.75,-60.53C31.52,-50.23 29.74,-35.26 28.52,-24.96"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M55.27,-12.38C61.82,-12.38 98.13,-115.15 99.65,-121.52 100.02,-123.11 100.75,-124.85 101.45,-126.51"/>
+<polygon fill="black" stroke="black" points="99.37,-126.2 100.81,-132.4 103.54,-126.66 99.37,-126.2"/>
+</g>
+</g>
+</svg><div class="sub">(a) While statement</div></div>
+<div class="panel"><svg width="144" style="max-width:166px; width:166px" role="img"
+ viewBox="0.00 0.00 144.00 215.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 211.04)">
+<g>
+<polygon fill="none" stroke="black" points="94.76,-207.04 40.76,-207.04 40.76,-182.28 94.76,-182.28 94.76,-207.04"/>
+<text xml:space="preserve" text-anchor="start" x="51.63" y="-194.71" font-family="Helvetica,sans-Serif" font-size="11.00">if entry</text>
+<text xml:space="preserve" text-anchor="start" x="47.13" y="-186.56" font-family="Helvetica,sans-Serif" font-size="8.00">seal 0 · fill 1</text>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="59.52,-146.28 0,-146.28 0,-121.52 59.52,-121.52 59.52,-146.28"/>
+<text xml:space="preserve" text-anchor="start" x="5.76" y="-133.95" font-family="Helvetica,sans-Serif" font-size="11.00">then entry</text>
+<text xml:space="preserve" text-anchor="start" x="9.13" y="-125.8" font-family="Helvetica,sans-Serif" font-size="8.00">seal 2 · fill 3</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M60.25,-182.05C54.84,-173.68 47.43,-162.23 41.28,-152.71"/>
+<polygon fill="black" stroke="black" points="43.1,-151.65 38.07,-147.76 39.57,-153.93 43.1,-151.65"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="135.77,-146.28 77.75,-146.28 77.75,-121.52 135.77,-121.52 135.77,-146.28"/>
+<text xml:space="preserve" text-anchor="start" x="83.51" y="-133.95" font-family="Helvetica,sans-Serif" font-size="11.00">else entry</text>
+<text xml:space="preserve" text-anchor="start" x="86.13" y="-125.8" font-family="Helvetica,sans-Serif" font-size="8.00">seal 6 · fill 7</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M75.47,-182.05C81.02,-173.68 88.62,-162.23 94.94,-152.71"/>
+<polygon fill="black" stroke="black" points="96.67,-153.91 98.23,-147.75 93.17,-151.58 96.67,-153.91"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="58.76,-85.52 4.76,-85.52 4.76,-60.76 58.76,-60.76 58.76,-85.52"/>
+<text xml:space="preserve" text-anchor="start" x="11.51" y="-73.19" font-family="Helvetica,sans-Serif" font-size="11.00">then exit</text>
+<text xml:space="preserve" text-anchor="start" x="11.13" y="-65.04" font-family="Helvetica,sans-Serif" font-size="8.00">seal 4 · fill 5</text>
+</g>
+<g>
+<path fill="none" stroke="black" stroke-dasharray="1,5" d="M30.16,-121.29C30.43,-113.24 30.8,-102.35 31.12,-93.05"/>
+<polygon fill="black" stroke="black" points="33.21,-93.31 31.31,-87.24 29.01,-93.16 33.21,-93.31"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="98.64,-24.76 36.87,-24.76 36.87,0 98.64,0 98.64,-24.76"/>
+<text xml:space="preserve" text-anchor="start" x="55.38" y="-12.43" font-family="Helvetica,sans-Serif" font-size="11.00">if exit</text>
+<text xml:space="preserve" text-anchor="start" x="42.63" y="-4.28" font-family="Helvetica,sans-Serif" font-size="8.00">seal 10 · fill 11</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M38.87,-60.53C44,-52.16 51.02,-40.71 56.85,-31.19"/>
+<polygon fill="black" stroke="black" points="58.53,-32.47 59.87,-26.26 54.95,-30.27 58.53,-32.47"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="131.76,-85.52 77.76,-85.52 77.76,-60.76 131.76,-60.76 131.76,-85.52"/>
+<text xml:space="preserve" text-anchor="start" x="85.26" y="-73.19" font-family="Helvetica,sans-Serif" font-size="11.00">else exit</text>
+<text xml:space="preserve" text-anchor="start" x="84.13" y="-65.04" font-family="Helvetica,sans-Serif" font-size="8.00">seal 8 · fill 9</text>
+</g>
+<g>
+<path fill="none" stroke="black" stroke-dasharray="1,5" d="M106.36,-121.29C106.09,-113.24 105.72,-102.35 105.4,-93.05"/>
+<polygon fill="black" stroke="black" points="107.51,-93.16 105.21,-87.24 103.31,-93.31 107.51,-93.16"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M97.45,-60.53C92.18,-52.16 84.97,-40.71 78.97,-31.19"/>
+<polygon fill="black" stroke="black" points="80.84,-30.2 75.86,-26.25 77.28,-32.44 80.84,-30.2"/>
+</g>
+</g>
+</svg><div class="sub">(b) If statement</div></div>
+</div>
+<figcaption><b>Fig. 3.</b> CFG illustration of construction procedures.
+Dotted lines represent possible further code, while straight lines are normal
+control flow edges. Numbers next to a basic block denote the order of
+sealing (top) and filling (bottom). (Shown here as “seal” and “fill” in each
+block.)</figcaption>
+</figure>
+
+<h2 id="s3"><span class="n">3</span>Optimizations</h2>
+
+<h3 id="s3-1"><span class="n">3.1</span>On-the-fly Optimizations</h3>
+
+<p>In the previous section, we showed that we optimize trivial φ functions
+as soon as they are created. Since φ functions belong to the IR, this means
+we employ an IR optimization during SSA construction. Obviously, this is not
+possible with all optimizations. In this section, we elaborate what kind of
+IR optimizations can be performed during SSA construction and investigate
+their effectiveness.</p>
+
+<p>We start with the question whether the optimization of φ functions
+removes all trivial φ functions. As already mentioned in
+<a href="#s2-2">Section 2.2</a>, we recursively optimize all φ functions
+that have used a removed trivial φ function. Since a successful optimization
+of a φ function can only render φ functions trivial that use the former one,
+this mechanism enables us to optimize all trivial φ functions. In
+<a href="#s4">Section 4</a>, we show that, for reducible CFGs, this is
+equivalent to the construction of minimal SSA form.</p>
+
+<p>Since our approach may lead to a significant number of triviality checks,
+we use the following caching technique to speed such checks up: While
+constructing a φ function, we record the first two distinct operands that are
+also distinct from the φ function itself. These operands act as witnesses for
+the non-triviality of the φ function. When a new triviality check occurs, we
+compare the witnesses again. If they remain distinct from each other and the
+φ function, the φ function is still non-trivial. Otherwise, we need to find a
+new witness. Since all operands until the second witness are equal to the
+first one or to the φ function itself, we only need to consider operands that
+are constructed after both old witnesses. Thus, the technique speeds up
+multiple triviality checks for the same φ function.</p>
+
+<p>There is a more simple variant of the mechanism that results in minimal
+SSA form for most but not all cases: Instead of optimizing the users of a
+replaced φ function, we optimize the unique operand. This variant is
+especially interesting for IRs, which do not inherently provide a list of
+users for each value.</p>
+
+<p>The optimization of φ functions is only one out of many IR optimizations
+that can be performed during IR construction. In general, our SSA
+construction algorithm allows to utilize conservative IR optimizations, i.e.,
+optimizations that require only local analysis. These optimizations
+include:</p>
+
+<dl class="opts">
+<dt>Arithmetic Simplification</dt>
+<dd>All IR node constructors perform peephole optimizations and return
+simplified nodes when possible. For instance, the construction of a
+subtraction x−x always yields the constant 0.</dd>
+<dt>Common Subexpression Elimination</dt>
+<dd>This optimization reuses existing values that are identified by local
+value numbering.</dd>
+<dt>Constant Folding</dt>
+<dd>This optimization evaluates constant expressions at compile time, e.g.,
+<code>2*3</code> is optimized to <code>6</code>.</dd>
+<dt>Copy Propagation</dt>
+<dd>This optimization removes unnecessary assignments to local variables,
+e.g., <code>x = y</code>. In SSA form, there is no need for such
+assignments, we can directly use the value of the right-hand side.</dd>
+</dl>
+
+<figure id="f4">
+<div class="panels">
+<div class="panel"><pre><b>int</b> foo(<b>int</b> x) {
+    <b>int</b> mask ← 0;
+    <b>int</b> res;
+
+    <b>if</b> (x &amp; mask) {
+        res ← 0;
+    } <b>else</b> {
+        res ← x;
+    }
+
+    <b>return</b> res;
+}</pre><div class="sub">(a) Program code</div></div>
+<div class="panel"><svg width="134" style="max-width:154px; width:154px" role="img"
+ viewBox="0.00 0.00 134.00 190.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 186.12)">
+<g>
+<polygon fill="none" stroke="black" points="100.63,-182.12 25.37,-182.12 25.37,-121.36 100.63,-121.36 100.63,-182.12"/>
+<text xml:space="preserve" text-anchor="start" x="31.12" y="-169.79" font-family="Helvetica,sans-Serif" font-size="11.00">v₀: x</text>
+<text xml:space="preserve" text-anchor="start" x="31.12" y="-158.79" font-family="Helvetica,sans-Serif" font-size="11.00">v₁: 0</text>
+<text xml:space="preserve" text-anchor="start" x="31.12" y="-147.79" font-family="Helvetica,sans-Serif" font-size="11.00">v₂: v₀ &amp; v₁</text>
+<text xml:space="preserve" text-anchor="start" x="31.12" y="-136.79" font-family="Helvetica,sans-Serif" font-size="11.00">v₃: v₂ ≠ 0</text>
+<text xml:space="preserve" text-anchor="start" x="31.12" y="-125.79" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00">condjump</text>
+<text xml:space="preserve" text-anchor="start" x="83.62" y="-125.79" font-family="Helvetica,sans-Serif" font-size="11.00"> v₃</text>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="54,-85.36 0,-85.36 0,-63.76 54,-63.76 54,-85.36"/>
+<text xml:space="preserve" text-anchor="start" x="16.88" y="-71.56" font-family="Helvetica,sans-Serif" font-size="11.00">v₄: 0</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M48.77,-121.03C44.1,-111.28 39.08,-100.79 35.04,-92.35"/>
+<polygon fill="black" stroke="black" points="37.04,-91.67 32.56,-87.16 33.25,-93.48 37.04,-91.67"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="126,-85.36 72,-85.36 72,-63.76 126,-63.76 126,-85.36"/>
+<text xml:space="preserve" text-anchor="start" x="87.75" y="-71.56" font-family="Helvetica,sans-Serif" font-size="11.00">v₅: v₀</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M77.23,-121.03C81.9,-111.28 86.92,-100.79 90.96,-92.35"/>
+<polygon fill="black" stroke="black" points="92.75,-93.48 93.44,-87.16 88.96,-91.67 92.75,-93.48"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="95.01,-27.76 30.99,-27.76 30.99,0 95.01,0 95.01,-27.76"/>
+<text xml:space="preserve" text-anchor="start" x="36.75" y="-15.43" font-family="Helvetica,sans-Serif" font-size="11.00">v₆: φ(v₄, v₅)</text>
+<text xml:space="preserve" text-anchor="start" x="36.75" y="-4.43" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00">return</text>
+<text xml:space="preserve" text-anchor="start" x="69" y="-4.43" font-family="Helvetica,sans-Serif" font-size="11.00"> v₆</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M33.27,-63.34C38.18,-55.33 45.15,-43.97 51.11,-34.26"/>
+<polygon fill="black" stroke="black" points="52.9,-35.36 54.25,-29.15 49.32,-33.16 52.9,-35.36"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M92.73,-63.34C87.82,-55.33 80.85,-43.97 74.89,-34.26"/>
+<polygon fill="black" stroke="black" points="76.68,-33.16 71.75,-29.15 73.1,-35.36 76.68,-33.16"/>
+</g>
+</g>
+</svg><div class="sub">(b) Unoptimized</div></div>
+<div class="panel"><svg width="63" style="max-width:72px; width:72px" role="img"
+ viewBox="0.00 0.00 63.00 173.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 169.36)">
+<g>
+<polygon fill="none" stroke="black" points="54.51,-165.36 0.51,-165.36 0.51,-111.6 54.51,-111.6 54.51,-165.36"/>
+<text xml:space="preserve" text-anchor="start" x="9.13" y="-153.48" font-family="Helvetica,sans-Serif" font-size="11.00">v₀: x</text>
+<text xml:space="preserve" text-anchor="start" x="9.13" y="-141.48" font-family="Helvetica,sans-Serif" font-size="11.00">v₁: 0</text>
+<text xml:space="preserve" text-anchor="start" x="9.13" y="-129.48" font-family="Helvetica,sans-Serif" font-size="11.00"> </text>
+<text xml:space="preserve" text-anchor="start" x="9.13" y="-117.48" font-family="Helvetica,sans-Serif" font-size="11.00">v₃: false</text>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="40.11,-75.6 14.91,-75.6 14.91,-57.6 40.11,-57.6 40.11,-75.6"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M27.51,-111.46C27.51,-102.03 27.51,-91.67 27.51,-83.39"/>
+<polygon fill="black" stroke="black" points="29.61,-83.43 27.51,-77.43 25.41,-83.43 29.61,-83.43"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="55.02,-21.6 0,-21.6 0,0 55.02,0 55.02,-21.6"/>
+<text xml:space="preserve" text-anchor="start" x="5.76" y="-7.35" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00">return</text>
+<text xml:space="preserve" text-anchor="start" x="38.01" y="-7.35" font-family="Helvetica,sans-Serif" font-size="11.00"> v₀</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M27.51,-57.19C27.51,-49.71 27.51,-38.53 27.51,-29.14"/>
+<polygon fill="black" stroke="black" points="29.61,-29.31 27.51,-23.31 25.41,-29.31 29.61,-29.31"/>
+</g>
+</g>
+</svg><div class="sub">(c) Optimized</div></div>
+</div>
+<figcaption><b>Fig. 4.</b> The construction algorithm allows to perform
+conservative optimization during SSA construction. This may also affect
+control flow, which in turn could lead to a reduced number of φ
+functions.</figcaption>
+</figure>
+
+<p><a href="#f4">Figure 4</a> shows the effectiveness of these
+optimizations. We want to construct SSA form for the code fragment shown in
+Figure 4a. Without on-the-fly optimizations, this results in the SSA form
+program shown in Figure 4b. The first difference with enabled optimizations
+occurs during the construction of the value v<sub>2</sub>. Since a bitwise
+conjunction with zero always yields zero, the arithmetic simplification
+triggers and simplifies this value. Moreover, the constant value zero is
+already available. Thus, the common subexpression elimination reuses the
+value v<sub>1</sub> for the value v<sub>2</sub>. In the next step, constant
+propagation folds the comparison with zero to <code>false</code>. Since the
+condition of the conditional jump is <code>false</code>, we can omit the
+<code>then</code> part.<sup class="fnref"><a href="#fn2" id="fnr2">2</a></sup>
+Within the <code>else</code> part, we perform copy propagation by registering
+v<sub>0</sub> as value for res. Likewise, v<sub>6</sub> vanishes and in the
+end the function returns v<sub>0</sub>. Figure 4c shows the optimized SSA
+form program.</p>
+
+<p>The example demonstrates that on-the-fly optimizations can further reduce
+the number of φ functions. This can even lead to fewer φ functions than
+required for minimal SSA form according to Cytron et al.’s definition.</p>
+
+<p class="fn" id="fn2"><a href="#fnr2">2</a>. This is only possible because the
+<code>then</code> part contains no labels.</p>
+
+<h3 id="s3-2"><span class="n">3.2</span>Minimal SSA Form for Arbitrary Control Flow</h3>
+
+<p>So far, our SSA construction algorithm does not construct minimal SSA
+form in the case of irreducible control flow. <a href="#f5">Figure 5b</a>
+shows the constructed SSA form for the program shown in Figure 5a. Figure 5c
+shows the corresponding minimal SSA form—as constructed by Cytron et al.’s
+algorithm. Since there is only one definition for the variable x, the φ
+functions constructed by our algorithm are superfluous.</p>
+
+<figure id="f5">
+<div class="panels">
+<div class="panel"><pre>x ← ...
+
+<b>if</b> (...)
+    <b>goto</b> second_loop_entry
+
+<b>while</b> (...) {
+    ...
+second_loop_entry:
+    ...
+}
+
+use(x)</pre><div class="sub">(a) Program with irreducible control flow</div></div>
+<div class="panel"><svg width="84" style="max-width:97px; width:97px" role="img"
+ viewBox="0.00 0.00 84.00 202.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 198.4)">
+<g>
+<polygon fill="none" stroke="black" points="59.01,-194.4 5.01,-194.4 5.01,-172.8 59.01,-172.8 59.01,-194.4"/>
+<text xml:space="preserve" text-anchor="start" x="20.38" y="-180.6" font-family="Helvetica,sans-Serif" font-size="11.00">v₀: ...</text>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="64.02,-136.8 0,-136.8 0,-115.2 64.02,-115.2 64.02,-136.8"/>
+<text xml:space="preserve" text-anchor="start" x="5.76" y="-123" font-family="Helvetica,sans-Serif" font-size="11.00">v₁: φ(v₀, v₂)</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M32.01,-172.4C32.01,-164.64 32.01,-153.78 32.01,-144.62"/>
+<polygon fill="black" stroke="black" points="34.11,-144.65 32.01,-138.65 29.91,-144.65 34.11,-144.65"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="64.02,-79.2 0,-79.2 0,-57.6 64.02,-57.6 64.02,-79.2"/>
+<text xml:space="preserve" text-anchor="start" x="5.76" y="-65.4" font-family="Helvetica,sans-Serif" font-size="11.00">v₂: φ(v₀, v₁)</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M45.13,-172.56C54.89,-164.2 67.45,-151.35 73.01,-136.8 76.44,-127.83 76.44,-124.17 73.01,-115.2 68.4,-103.15 59,-92.26 50.36,-84.13"/>
+<polygon fill="black" stroke="black" points="52.13,-82.89 46.26,-80.45 49.32,-86.02 52.13,-82.89"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M26.65,-114.8C25.2,-106.96 24.89,-95.96 25.7,-86.74"/>
+<polygon fill="black" stroke="black" points="27.75,-87.26 26.46,-81.03 23.59,-86.71 27.75,-87.26"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M37.36,-79.53C38.82,-87.35 39.14,-98.36 38.32,-107.58"/>
+<polygon fill="black" stroke="black" points="36.27,-107.08 37.57,-113.3 40.44,-107.63 36.27,-107.08"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="59.01,-21.6 5.01,-21.6 5.01,0 59.01,0 59.01,-21.6"/>
+<text xml:space="preserve" text-anchor="start" x="15.51" y="-7.8" font-family="Helvetica,sans-Serif" font-size="11.00">use(v₂)</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M32.01,-57.2C32.01,-49.44 32.01,-38.58 32.01,-29.42"/>
+<polygon fill="black" stroke="black" points="34.11,-29.45 32.01,-23.45 29.91,-29.45 34.11,-29.45"/>
+</g>
+</g>
+</svg><div class="sub">(b) Intermediate representation with our SSA construction algorithm</div></div>
+<div class="panel"><svg width="99" style="max-width:114px; width:114px" role="img"
+ viewBox="0.00 0.00 99.00 202.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 198.4)">
+<g>
+<polygon fill="none" stroke="black" points="66.6,-194.4 12.6,-194.4 12.6,-172.8 66.6,-172.8 66.6,-194.4"/>
+<text xml:space="preserve" text-anchor="start" x="27.98" y="-180.6" font-family="Helvetica,sans-Serif" font-size="11.00">v₀: ...</text>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="79.2,-136.8 0,-136.8 0,-115.2 79.2,-115.2 79.2,-136.8"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M39.6,-172.4C39.6,-164.64 39.6,-153.78 39.6,-144.62"/>
+<polygon fill="black" stroke="black" points="41.7,-144.65 39.6,-138.65 37.5,-144.65 41.7,-144.65"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="79.2,-79.2 0,-79.2 0,-57.6 79.2,-57.6 79.2,-79.2"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M56.18,-172.47C67.66,-164.4 82.02,-151.97 88.6,-136.8 97.27,-116.83 78.81,-97.04 62.12,-84.13"/>
+<polygon fill="black" stroke="black" points="63.4,-82.46 57.32,-80.59 60.91,-85.84 63.4,-82.46"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M34.24,-114.8C32.79,-106.96 32.48,-95.96 33.29,-86.74"/>
+<polygon fill="black" stroke="black" points="35.34,-87.26 34.05,-81.03 31.18,-86.71 35.34,-87.26"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M44.95,-79.53C46.41,-87.35 46.73,-98.36 45.91,-107.58"/>
+<polygon fill="black" stroke="black" points="43.86,-107.08 45.16,-113.3 48.03,-107.63 43.86,-107.08"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="66.6,-21.6 12.6,-21.6 12.6,0 66.6,0 66.6,-21.6"/>
+<text xml:space="preserve" text-anchor="start" x="23.1" y="-7.8" font-family="Helvetica,sans-Serif" font-size="11.00">use(v₀)</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M39.6,-57.2C39.6,-49.44 39.6,-38.58 39.6,-29.42"/>
+<polygon fill="black" stroke="black" points="41.7,-29.45 39.6,-23.45 37.5,-29.45 41.7,-29.45"/>
+</g>
+</g>
+</svg><div class="sub">(c) Intermediate representation in minimal SSA form</div></div>
+</div>
+<figcaption><b>Fig. 5.</b> Our SSA construction algorithm can produce
+extraneous φ functions in presence of irreducible control flow. We remove
+these φ functions afterwards.</figcaption>
+</figure>
+
+<p>In general, a non-empty set <i>P</i> of φ functions is <i>redundant</i>
+iff the φ functions just reference each other or one other value
+<i>v</i>:</p>
+<p class="display"><span class="math">∃<i>v</i> ∈ <i>V</i> ∀<i>v</i><sub><i>i</i></sub> ∈ <i>P</i>:
+<i>v</i><sub><i>i</i></sub>: φ(<i>x</i><sub>1</sub>, …, <i>x</i><sub><i>n</i></sub>)</span>
+&nbsp; <span class="math"><i>x</i><sub><i>i</i></sub> ∈ <i>P</i> ∪ {<i>v</i>}</span>.</p>
+<p>In particular, when <i>P</i> contains only a single φ function, this
+definition degenerates to the definition of a trivial φ function given in
+<a href="#s2-2">Section 2.2</a>. We show that each set of redundant φ
+functions <i>P</i> contains a strongly connected component (SCC) that is also
+redundant. This implies a definition of minimality that is independent of the
+source program and more strict than the definition by Cytron et al.
+[<a href="#r10">10</a>].</p>
+
+<p class="thm stmt"><b>Lemma 1.</b> Let <i>P</i> be a redundant set of φ
+functions with respect to <i>v</i>. Then there is a strongly connected
+component <i>S</i> ⊆ <i>P</i> that is also redundant.</p>
+
+<p class="thm"><i>Proof.</i> Let <i>P</i>′ be the condensation of <i>P</i>,
+i.e., each SCC in <i>P</i> is contracted into a single node. The resulting
+<i>P</i>′ is acyclic [<a href="#r11">11</a>]. Since <i>P</i>′ is non-empty, it
+has a leaf <i>s</i>′. Let <i>S</i> be the SCC, which corresponds to
+<i>s</i>′. Since <i>s</i>′ is a leaf, the φ functions in <i>S</i> only refer to
+<i>v</i> or other φ functions in <i>S</i>. Hence, <i>S</i> is a redundant
+SCC. <span class="qed">□</span></p>
+
+<p><a href="#a5">Algorithm 5</a> exploits Lemma 1 to remove superfluous φ
+functions. The function <span class="alg-name">removeRedundantPhis</span>
+takes a set of φ functions and computes the SCCs of their induced subgraph.
+<a href="#f6">Figure 6b</a> shows the resulting SCCs for the data flow graph
+in Figure 6a. Each dashed edge targets a value that does not belong to the
+SCC of its source. We process the SCCs in topological order to ensure that
+used values outside of the current SCC are already contracted. In our
+example, this means we process the SCC containing only φ<sub>0</sub> first.
+Since φ<sub>0</sub> is the only φ function within its SCC, we already handled
+it during removal of trivial φ functions. Thus, we skip this SCC.</p>
+
+<div class="alg" id="a5"><div class="code"><div class="ln" style="--i:0"><b>proc</b> removeRedundantPhis(phiFunctions):</div><div class="ln" style="--i:1">sccs ← computePhiSCCs(inducedSubgraph(phiFunctions))</div><div class="ln" style="--i:1"><b>for</b> scc <b>in</b> topologicalSort(sccs):</div><div class="ln" style="--i:2">processSCC(scc)</div><div class="ln blank"></div><div class="ln" style="--i:0"><b>proc</b> processSCC(scc):</div><div class="ln" style="--i:1"><b>if</b> len(scc) = 1: <b>return</b> <span class="c"># we already handled trivial φ functions</span></div><div class="ln blank"></div><div class="ln" style="--i:1">inner ← set()</div><div class="ln" style="--i:1">outerOps ← set()</div><div class="ln" style="--i:1"><b>for</b> phi <b>in</b> scc:</div><div class="ln" style="--i:2">isInner ← True</div><div class="ln" style="--i:2"><b>for</b> operand <b>in</b> phi.getOperands():</div><div class="ln" style="--i:3"><b>if</b> operand <b>not in</b> scc:</div><div class="ln" style="--i:4">outerOps.add(operand)</div><div class="ln" style="--i:4">isInner ← False</div><div class="ln" style="--i:2"><b>if</b> isInner:</div><div class="ln" style="--i:3">inner.add(phi)</div><div class="ln blank"></div><div class="ln" style="--i:1"><b>if</b> len(outerOps) = 1:</div><div class="ln" style="--i:2">replaceSCCByValue(scc, outerOps.pop())</div><div class="ln" style="--i:1"><b>else if</b> len(outerOps) &gt; 1:</div><div class="ln" style="--i:2">removeRedundantPhis(inner)</div></div>
+<div class="cap">Algorithm 5: Remove superfluous φ functions in case of irreducible data flow.</div></div>
+
+<p>For the next SCC containing φ<sub>1</sub>–φ<sub>4</sub>, we construct two
+sets: The set <i>inner</i> contains all φ functions having operands solely
+within the SCC. The set <i>outerOps</i> contains all φ function operands that
+do not belong to the SCC. For our example, <i>inner</i> = {φ<sub>3</sub>,
+φ<sub>4</sub>} and <i>outerOps</i> = {φ<sub>0</sub>, +}.</p>
+
+<p>If the <i>outerOps</i> set is empty, the corresponding basic blocks must
+be unreachable and we skip the SCC. In case that the <i>outerOps</i> set
+contains exactly one value, all φ functions within the SCC can only get this
+value. Thus, we replace the SCC by the value. If the <i>outerOps</i> set
+contains multiple values, all φ functions that have an operand outside the
+SCC are necessary. We collected the remaining φ functions in the set
+<i>inner</i>. Since our SCC can contain multiple inner SCCs, we recursively
+perform the procedure with the inner φ functions. <a href="#f6">Figure 6c</a>
+shows the inner SCC for our example. In the recursive step, we replace this
+SCC by φ<sub>2</sub>. Figure 6d shows the resulting data flow graph.</p>
+
+<figure id="f6">
+<div class="panels">
+<div class="panel"><svg width="100" style="max-width:115px; width:115px" role="img"
+ viewBox="0.00 0.00 100.00 249.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 245.44)">
+<g>
+<text xml:space="preserve" text-anchor="start" x="27.42" y="-187.56" font-family="Times,serif" font-style="italic" font-size="13.00">φ₀</text>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="middle" x="10.8" y="-227.59" font-family="Times,serif" font-style="italic" font-size="13.00">x</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M29.15,-201.13C26.32,-205.81 22.62,-211.92 19.28,-217.43"/>
+<polygon fill="black" stroke="black" points="17.7,-215.98 16.39,-222.21 21.29,-218.16 17.7,-215.98"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="middle" x="57.8" y="-227.59" font-family="Times,serif" font-style="italic" font-size="13.00">y</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M38.66,-201.13C41.61,-205.81 45.47,-211.92 48.95,-217.43"/>
+<polygon fill="black" stroke="black" points="47,-218.27 51.98,-222.22 50.55,-216.03 47,-218.27"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="start" x="27.42" y="-147.56" font-family="Times,serif" font-style="italic" font-size="13.00">φ₁</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M33.8,-161.13C33.8,-165.5 33.8,-171.13 33.8,-176.34"/>
+<polygon fill="black" stroke="black" points="31.7,-175.99 33.8,-181.99 35.9,-175.99 31.7,-175.99"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="start" x="57.42" y="-27.56" font-family="Times,serif" font-style="italic" font-size="13.00">φ₄</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M29.02,-143.61C19.89,-127.56 2.14,-90.18 16.8,-63.44 23.07,-51.99 35.78,-44.28 46.41,-39.54"/>
+<polygon fill="black" stroke="black" points="47.15,-41.51 51.92,-37.3 45.57,-37.62 47.15,-41.51"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="start" x="51.42" y="-107.56" font-family="Times,serif" font-style="italic" font-size="13.00">φ₂</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M52.94,-121.13C49.99,-125.81 46.13,-131.92 42.65,-137.43"/>
+<polygon fill="black" stroke="black" points="41.05,-136.03 39.62,-142.22 44.6,-138.27 41.05,-136.03"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="middle" x="80.8" y="-146.84" font-family="Times" font-size="13.00">+</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M62.45,-121.13C65.28,-125.81 68.98,-131.92 72.32,-137.43"/>
+<polygon fill="black" stroke="black" points="70.31,-138.16 75.21,-142.21 73.9,-135.98 70.31,-138.16"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="start" x="33.42" y="-67.56" font-family="Times,serif" font-style="italic" font-size="13.00">φ₃</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M43.44,-81.13C45.61,-85.7 48.43,-91.65 50.99,-97.07"/>
+<polygon fill="black" stroke="black" points="48.92,-97.61 53.39,-102.13 52.72,-95.81 48.92,-97.61"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M50.58,-65.51C55.63,-60.78 60.63,-53.98 63.83,-47.85"/>
+<polygon fill="black" stroke="black" points="65.68,-48.87 66.06,-42.53 61.8,-47.24 65.68,-48.87"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M63.98,-41.27C64.12,-50.79 64.12,-67.33 62.8,-81.44 62.35,-86.29 61.57,-91.54 60.76,-96.27"/>
+<polygon fill="black" stroke="black" points="58.71,-95.82 59.7,-102.1 62.85,-96.57 58.71,-95.82"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M53.02,-39.38C48.01,-44.06 43.05,-50.79 39.85,-56.88"/>
+<polygon fill="black" stroke="black" points="38.02,-55.83 37.6,-62.17 41.88,-57.48 38.02,-55.83"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="middle" x="80.8" y="-186.84" font-family="Times" font-size="13.00">1</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M71.29,-161.13C65,-166.21 56.62,-172.99 49.37,-178.85"/>
+<polygon fill="black" stroke="black" points="48.14,-177.14 44.8,-182.55 50.78,-180.41 48.14,-177.14"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M80.8,-161.13C80.8,-165.5 80.8,-171.13 80.8,-176.34"/>
+<polygon fill="black" stroke="black" points="78.7,-175.99 80.8,-181.99 82.9,-175.99 78.7,-175.99"/>
+</g>
+<g>
+</g>
+<g>
+<path fill="none" stroke="black" d="M63.8,-1.53C63.8,-2.37 63.8,-9.35 63.8,-16.36"/>
+<polygon fill="black" stroke="black" points="61.7,-16.16 63.8,-22.16 65.9,-16.16 61.7,-16.16"/>
+</g>
+</g>
+</svg><div class="sub">(a) Original data flow graph</div></div>
+<div class="panel"><svg width="140" style="max-width:161px; width:161px" role="img"
+ viewBox="0.00 0.00 140.00 246.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 242.27)">
+<g>
+<path fill="lightgrey" stroke="lightgrey" d="M20,-8C20,-8 88,-8 88,-8 94,-8 100,-14 100,-20 100,-20 100,-150 100,-150 100,-156 94,-162 88,-162 88,-162 20,-162 20,-162 14,-162 8,-156 8,-150 8,-150 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="middle" x="51" y="-224.42" font-family="Times,serif" font-style="italic" font-size="13.00">x</text>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="middle" x="98" y="-224.42" font-family="Times,serif" font-style="italic" font-size="13.00">y</text>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="middle" x="121" y="-139.4" font-family="Times" font-size="13.00">+</text>
+</g>
+<g>
+<ellipse fill="lightgrey" stroke="black" cx="74" cy="-187.14" rx="10.8" ry="11.14"/>
+<text xml:space="preserve" text-anchor="start" x="67.62" y="-182.26" font-family="Times,serif" font-style="italic" font-size="13.00">φ₀</text>
+</g>
+<g>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M68.9,-197.04C66,-202.09 62.32,-208.52 59.05,-214.23"/>
+<polygon fill="black" stroke="black" points="57.38,-212.91 56.22,-219.16 61.03,-215 57.38,-212.91"/>
+</g>
+<g>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M79.33,-197.04C82.34,-202.09 86.19,-208.52 89.6,-214.23"/>
+<polygon fill="black" stroke="black" points="87.68,-215.1 92.56,-219.18 91.28,-212.95 87.68,-215.1"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="start" x="67.62" y="-140.12" font-family="Times,serif" font-style="italic" font-size="13.00">φ₁</text>
+</g>
+<g>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M74,-153.74C74,-157.9 74,-163.22 74,-168.34"/>
+<polygon fill="black" stroke="black" points="71.9,-168.03 74,-174.03 76.1,-168.03 71.9,-168.03"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="start" x="60.62" y="-20.12" font-family="Times,serif" font-style="italic" font-size="13.00">φ₄</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M67.04,-136.11C56.74,-123.84 37.93,-99.02 31,-74 28.86,-66.29 27.61,-63.24 31,-56 35.04,-47.37 42.93,-40.35 50.29,-35.28"/>
+<polygon fill="black" stroke="black" points="51.04,-37.29 54.98,-32.3 48.79,-33.75 51.04,-37.29"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="start" x="71.62" y="-100.12" font-family="Times,serif" font-style="italic" font-size="13.00">φ₂</text>
+</g>
+<g>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M86.7,-113.69C92.45,-118.77 100.13,-125.55 106.76,-131.41"/>
+<polygon fill="black" stroke="black" points="104.99,-132.66 110.88,-135.06 107.78,-129.51 104.99,-132.66"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M77.19,-113.69C76.73,-118.06 76.14,-123.69 75.59,-128.9"/>
+<polygon fill="black" stroke="black" points="73.53,-128.37 74.99,-134.55 77.71,-128.81 73.53,-128.37"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="start" x="47.62" y="-60.12" font-family="Times,serif" font-style="italic" font-size="13.00">φ₃</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M58.86,-73.69C61.81,-78.37 65.67,-84.48 69.15,-89.99"/>
+<polygon fill="black" stroke="black" points="67.2,-90.83 72.18,-94.78 70.75,-88.59 67.2,-90.83"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M64.51,-56.06C67.46,-51.64 69.85,-46 71.11,-40.8"/>
+<polygon fill="black" stroke="black" points="73.14,-41.42 71.87,-35.19 68.98,-40.85 73.14,-41.42"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M70.39,-33.98C72.74,-39.93 75.67,-48.32 77,-56 78.87,-66.8 79.08,-79.17 78.85,-88.64"/>
+<polygon fill="black" stroke="black" points="76.75,-88.53 78.61,-94.6 80.95,-88.69 76.75,-88.53"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M56.66,-33.69C53.69,-38.06 51.27,-43.69 49.97,-48.9"/>
+<polygon fill="black" stroke="black" points="47.93,-48.32 49.14,-54.56 52.09,-48.93 47.93,-48.32"/>
+</g>
+</g>
+</svg><div class="sub">(b) SCCs and their operands</div></div>
+<div class="panel"><svg width="70" style="max-width:80px; width:80px" role="img"
+ viewBox="0.00 0.00 70.00 122.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 118)">
+<g>
+<path fill="lightgrey" stroke="lightgrey" d="M20,-8C20,-8 34,-8 34,-8 40,-8 46,-14 46,-20 46,-20 46,-70 46,-70 46,-76 40,-82 34,-82 34,-82 20,-82 20,-82 14,-82 8,-76 8,-70 8,-70 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="start" x="44.62" y="-100.12" font-family="Times,serif" font-style="italic" font-size="13.00">φ₂</text>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="start" x="20.62" y="-60.12" font-family="Times,serif" font-style="italic" font-size="13.00">φ₃</text>
+</g>
+<g>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M31.86,-73.69C34.81,-78.37 38.67,-84.48 42.15,-89.99"/>
+<polygon fill="black" stroke="black" points="40.2,-90.83 45.18,-94.78 43.75,-88.59 40.2,-90.83"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="start" x="20.62" y="-20.12" font-family="Times,serif" font-style="italic" font-size="13.00">φ₄</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M34.79,-56.06C36.23,-51.64 36.69,-46 36.17,-40.8"/>
+<polygon fill="black" stroke="black" points="38.28,-40.63 35.01,-35.17 34.16,-41.47 38.28,-40.63"/>
+</g>
+<g>
+<path fill="none" stroke="black" stroke-dasharray="5,2" d="M35.01,-33.56C40.36,-39.17 46.96,-47.33 50,-56 53.71,-66.57 53.8,-79.27 53.05,-88.95"/>
+<polygon fill="black" stroke="black" points="50.98,-88.57 52.44,-94.75 55.15,-89 50.98,-88.57"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M19.29,-33.69C17.82,-38.06 17.32,-43.69 17.8,-48.9"/>
+<polygon fill="black" stroke="black" points="15.7,-49.09 18.92,-54.57 19.82,-48.28 15.7,-49.09"/>
+</g>
+</g>
+</svg><div class="sub">(c) Inner SCC</div></div>
+<div class="panel"><svg width="100" style="max-width:115px; width:115px" role="img"
+ viewBox="0.00 0.00 100.00 169.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 165.44)">
+<g>
+<text xml:space="preserve" text-anchor="start" x="27.42" y="-107.56" font-family="Times,serif" font-style="italic" font-size="13.00">φ₀</text>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="middle" x="10.8" y="-147.59" font-family="Times,serif" font-style="italic" font-size="13.00">x</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M29.15,-121.13C26.32,-125.81 22.62,-131.92 19.28,-137.43"/>
+<polygon fill="black" stroke="black" points="17.7,-135.98 16.39,-142.21 21.29,-138.16 17.7,-135.98"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="middle" x="57.8" y="-147.59" font-family="Times,serif" font-style="italic" font-size="13.00">y</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M38.66,-121.13C41.61,-125.81 45.47,-131.92 48.95,-137.43"/>
+<polygon fill="black" stroke="black" points="47,-138.27 51.98,-142.22 50.55,-136.03 47,-138.27"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="start" x="27.42" y="-67.56" font-family="Times,serif" font-style="italic" font-size="13.00">φ₁</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M33.8,-81.13C33.8,-85.5 33.8,-91.13 33.8,-96.34"/>
+<polygon fill="black" stroke="black" points="31.7,-95.99 33.8,-101.99 35.9,-95.99 31.7,-95.99"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="start" x="50.42" y="-27.56" font-family="Times,serif" font-style="italic" font-size="13.00">φ₂</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M44.17,-65.74C49.17,-61.03 54.07,-54.14 57.16,-47.93"/>
+<polygon fill="black" stroke="black" points="59.04,-48.89 59.3,-42.54 55.14,-47.35 59.04,-48.89"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M46.17,-39.38C41.29,-44.06 36.51,-50.79 33.47,-56.88"/>
+<polygon fill="black" stroke="black" points="31.64,-55.81 31.36,-62.16 35.54,-57.37 31.64,-55.81"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="middle" x="80.8" y="-66.84" font-family="Times" font-size="13.00">+</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M61.66,-41.13C64.61,-45.81 68.47,-51.92 71.95,-57.43"/>
+<polygon fill="black" stroke="black" points="70,-58.27 74.98,-62.22 73.55,-56.03 70,-58.27"/>
+</g>
+<g>
+<text xml:space="preserve" text-anchor="middle" x="80.8" y="-106.84" font-family="Times" font-size="13.00">1</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M71.29,-81.13C65,-86.21 56.62,-92.99 49.37,-98.85"/>
+<polygon fill="black" stroke="black" points="48.14,-97.14 44.8,-102.55 50.78,-100.41 48.14,-97.14"/>
+</g>
+<g>
+<path fill="none" stroke="black" d="M80.8,-81.13C80.8,-85.5 80.8,-91.13 80.8,-96.34"/>
+<polygon fill="black" stroke="black" points="78.7,-95.99 80.8,-101.99 82.9,-95.99 78.7,-95.99"/>
+</g>
+<g>
+</g>
+<g>
+<path fill="none" stroke="black" d="M56.8,-1.53C56.8,-2.37 56.8,-9.35 56.8,-16.36"/>
+<polygon fill="black" stroke="black" points="54.7,-16.16 56.8,-22.16 58.9,-16.16 54.7,-16.16"/>
+</g>
+</g>
+</svg><div class="sub">(d) Optimized data flow graph</div></div>
+</div>
+<figcaption><b>Fig. 6.</b> Algorithm 5 detects the inner SCC spanned by
+φ<sub>3</sub> and φ<sub>4</sub>. This SCC represents the same value. Thus, it
+gets replaced by φ<sub>2</sub>. (Arrows point from a value to its operands.
+The arrow with no source is a use from outside.)</figcaption>
+</figure>
+
+<p>Performing on-the-fly optimizations (<a href="#s3-1">Section 3.1</a>)
+can also lead to irreducible data flow. For example, let us reconsider
+<a href="#f2">Figure 2</a> described in <a href="#s2-2">Section 2.2</a>.
+Assume that both assignments to x are copies from some other variable y. If
+we now perform copy propagation, we obtain two φ functions v<sub>2</sub>:
+φ(v<sub>0</sub>, v<sub>3</sub>) and v<sub>3</sub>: φ(v<sub>0</sub>,
+v<sub>2</sub>) that form a superfluous SCC. Note that this SCC also will
+appear after performing copy propagation on a program constructed with
+Cytron’s algorithm. Thus, Algorithm 5 is also applicable to other SSA
+construction algorithms. Finally, Algorithm 5 can be seen as a generalization
+of the local simplifications by Aycock and Horspool (see
+<a href="#s7">Section 7</a>).</p>
+
+<h3 id="s3-3"><span class="n">3.3</span>Reducing the Number of Temporary φ Functions</h3>
+
+<p>The presented algorithm is structurally simple and easy to implement.
+Though, it might produce many temporary φ functions, which get removed right
+away during IR construction. In the following, we describe two extensions to
+the algorithm, which aim at reducing or even eliminating these temporary φ
+functions.</p>
+
+<p><i>Marker Algorithm.</i> Many control flow joins do not need a φ function
+for a variable. So instead of placing a φ function before recursing, we just
+mark the block as visited. If we reach this block again during recursion, we
+will place a φ function there to break the cycle. After collecting the
+definitions from all predecessors, we remove the marker and place a φ
+function (or reuse the one placed by recursion) if we found different
+definitions. Using this technique, no temporary φ functions are placed in
+acyclic data-flow regions. Temporary φ functions are only generated in
+data-flow loops and might be determined as unnecessary later on.</p>
+
+<p><i>SCC Algorithm.</i> While recursing we use Tarjan’s algorithm to detect
+data-flow cycles, i.e., SCCs [<a href="#r17">17</a>]. If only a unique value
+enters the cycle, no φ functions will be necessary. Otherwise, we place a φ
+function into every basic block, which has a predecessor from outside the
+cycle. In order to add operands to these φ functions, we apply the recursive
+look-up again as this may require placement of further φ functions. This
+mirrors the algorithm for removing redundant cycles of φ functions described
+in <a href="#s3-2">Section 3.2</a>. In case of recursing over sealed blocks,
+the algorithm only places necessary φ functions. The next section gives a
+formal definition of a necessary φ function and shows that an algorithm that
+only places necessary φ functions produces minimal SSA form.</p>
+
+<h2 id="s4"><span class="n">4</span>Properties of our Algorithm</h2>
+
+<p>Because most optimizations treat φ functions as uninterpreted functions,
+it is beneficial to place as few φ functions as possible. In the rest of this
+section, we show that our algorithm does not place dead φ functions and
+constructs minimal (according to Cytron et al.’s definition) SSA form for
+programs with reducible control flow.</p>
+
+<p><i>Pruned SSA form.</i> A program is said to be in <i>pruned SSA form</i>
+[<a href="#r7">7</a>] if each φ function (transitively) has at least one
+non-φ user. We only create φ functions on demand when a user asks for it:
+Either a variable being read or another φ function needing an argument. So
+our construction naturally produces a program in pruned SSA form.</p>
+
+<p><i>Minimal SSA form.</i> Minimal SSA form requires that φ functions for a
+variable <i>v</i> only occur in basic blocks where different definitions of
+<i>v</i> meet for the first time. Cytron et al.’s formal definition is based
+on the following two terms:</p>
+
+<p class="thm"><b>Definition 1 (path convergence).</b> Two non-null paths
+<i>X</i><sub>0</sub> →<sup>+</sup> <i>X</i><sub><i>J</i></sub> and
+<i>Y</i><sub>0</sub> →<sup>+</sup> <i>Y</i><sub><i>K</i></sub> are said to
+converge at a block <i>Z</i> iff the following conditions hold:</p>
+<p class="display"><span class="math"><i>X</i><sub>0</sub> ≠ <i>Y</i><sub>0</sub>;</span> &nbsp; (1)<br>
+<span class="math"><i>X</i><sub><i>J</i></sub> = <i>Z</i> = <i>Y</i><sub><i>K</i></sub>;</span> &nbsp; (2)<br>
+<span class="math">(<i>X</i><sub><i>j</i></sub> = <i>Y</i><sub><i>k</i></sub>) ⇒ (<i>j</i> = <i>J</i> ∨ <i>k</i> = <i>K</i>).</span> &nbsp; (3)</p>
+
+<p class="thm"><b>Definition 2 (necessary φ function).</b> A φ function for
+variable <i>v</i> is necessary in block <i>Z</i> iff two non-null paths
+<i>X</i> →<sup>+</sup> <i>Z</i> and <i>Y</i> →<sup>+</sup> <i>Z</i> converge
+at a block <i>Z</i>, such that the blocks <i>X</i> and <i>Y</i> contain
+assignments to <i>v</i>.</p>
+
+<p>A program with only necessary φ functions is in minimal SSA form. The
+following is a proof that our algorithm presented in
+<a href="#s2">Section 2</a> with the simplification rule for φ functions
+produces minimal SSA form for reducible programs.</p>
+
+<p>We say a block <i>A dominates</i> a block <i>B</i> if every path from the
+entry block to <i>B</i> passes through <i>A</i>. We say <i>A strictly
+dominates B</i> if <i>A</i> dominates <i>B</i> and <i>A</i> ≠ <i>B</i>. Each
+block <i>C</i> except the entry block has a unique immediate dominator
+<i>idom</i>(<i>C</i>), i.e., a strict dominator of <i>C</i>, which does not
+dominate any other strict dominator of <i>C</i>. The dominance relation can
+be represented as a tree whose nodes are the basic blocks with a connection
+between immediately dominating blocks.</p>
+
+<p class="thm"><b>Definition 3 (reducible flow graph, Hecht and Ullmann
+[<a href="#r12">12</a>]).</b> A (control) flow graph <i>G</i> is
+<i>reducible</i> iff for each cycle <i>C</i> of <i>G</i> there is a node of
+<i>C</i>, which dominates all other nodes in <i>C</i>.</p>
+
+<p>We now assume that our construction algorithm is finished and has
+produced a program with a reducible CFG. We observe that the simplification
+rule <span class="alg-name">tryRemoveTrivialPhi</span> of
+<a href="#a3">Algorithm 3</a> was applied at least once to each φ function
+with its current arguments. This is because we apply the rule each time a φ
+function’s parameters are set for the first time. In the case that a
+simplification of another operation leads to a change of parameters, the rule
+is applied again. Furthermore, our construction algorithm fulfills the
+following property:</p>
+
+<p class="thm"><b>Definition 4 (SSA property).</b> In an SSA-form program a
+path from a definition of an SSA value for variable <i>v</i> to its use
+cannot contain another definition or φ function for <i>v</i>. The use of the
+operands of φ function happens in the respective predecessor blocks not in
+the φ’s block itself.</p>
+
+<p>The SSA property ensures that only the “most recent” SSA value of a
+variable <i>v</i> is used. Furthermore, it forbids multiple φ functions for
+one variable in the same basic block.</p>
+
+<p class="thm stmt"><b>Lemma 2.</b> Let <i>p</i> be a φ function
+in a block <i>P</i>. Furthermore, let <i>q</i> in a block <i>Q</i> and
+<i>r</i> in a block <i>R</i> be two operands of <i>p</i>, such that <i>p</i>,
+<i>q</i> and <i>r</i> are pairwise distinct. Then at least one of <i>Q</i>
+and <i>R</i> does not dominate <i>P</i>.</p>
+
+<p class="thm"><i>Proof.</i> Assume that <i>Q</i> and <i>R</i> dominate
+<i>P</i>, i.e., every path from the start block to <i>P</i> contains
+<i>Q</i> and <i>R</i>. Since immediate dominance forms a tree, <i>Q</i>
+dominates <i>R</i> or <i>R</i> dominates <i>Q</i>. Without loss of
+generality, let <i>Q</i> dominate <i>R</i>. Furthermore, let <i>S</i> be the
+corresponding predecessor block of <i>P</i> where <i>p</i> is using
+<i>q</i>. Then there is a path from the start block crossing <i>Q</i> then
+<i>R</i> and <i>S</i>. This violates the SSA property.
+<span class="qed">□</span></p>
+
+<p class="thm stmt"><b>Lemma 3.</b> If a φ function <i>p</i> in a block
+<i>P</i> for a variable <i>v</i> is unnecessary, but non-trivial, then it
+has an operand <i>q</i> in a block <i>Q</i>, such that <i>q</i> is an
+unnecessary φ function and <i>Q</i> does not dominate <i>P</i>.</p>
+
+<div class="thm"><p><i>Proof.</i> The node <i>p</i> must have at least two
+different operands <i>r</i> and <i>s</i>, which are not <i>p</i> itself.
+Otherwise, <i>p</i> is trivial. They can either be:</p>
+<ul class="items">
+<li>The result of a direct assignment to <i>v</i>.</li>
+<li>The result of a necessary φ function <i>r</i>′. This however means that
+<i>r</i>′ was reachable by at least two different direct assignments to
+<i>v</i>. So there is a path from a direct assignment of <i>v</i> to
+<i>p</i>.</li>
+<li>Another unnecessary φ function.</li>
+</ul>
+<p>Assume neither <i>r</i> in a block <i>R</i> nor <i>s</i> in a block
+<i>S</i> is an unnecessary φ function. Then a path from an assignment to
+<i>v</i> in a block <i>V<sub>r</sub></i> crosses <i>R</i> and a path from an
+assignment to <i>v</i> in a block <i>V<sub>s</sub></i> crosses <i>S</i>. They
+converge at <i>P</i> or earlier. Convergence at <i>P</i> is not possible
+because <i>p</i> is unnecessary. An earlier convergence would imply a
+necessary φ function at this point, which violates the SSA property.</p>
+<p>So <i>r</i> or <i>s</i> must be an unnecessary φ function. Without loss
+of generality, let this be <i>r</i>.</p>
+<p>If <i>R</i> does not dominate <i>P</i>, then <i>r</i> is the sought-after
+<i>q</i>. So let <i>R</i> dominate <i>P</i>. Due to Lemma 2, <i>S</i> does not
+dominate <i>P</i>. Employing the SSA property, <i>r</i> ≠ <i>p</i> yields
+<i>R</i> ≠ <i>P</i>. Thus, <i>R</i> strictly dominates <i>P</i>. This implies
+that <i>R</i> dominates all predecessors of <i>P</i>, which contain the uses
+of <i>p</i>, especially the predecessor <i>S</i>′ that contains the use of
+<i>s</i>. Due to the SSA property, there is a path from <i>S</i> to
+<i>S</i>′ that does not contain <i>R</i>. Employing <i>R</i> dominates
+<i>S</i>′ this yields <i>R</i> dominates <i>S</i>.</p>
+<p>Now assume that <i>s</i> is necessary. Let <i>X</i> contain the most
+recent definition of <i>v</i> on a path from the start block to <i>R</i>. By
+Definition 2 there are two definitions of <i>v</i> that render <i>s</i>
+necessary. Since <i>R</i> dominates <i>S</i>, the SSA property yields that
+one of these definitions is contained in a block <i>Y</i> on a path <i>R</i>
+→<sup>+</sup> <i>S</i>. Thus, there are paths <i>X</i> →<sup>+</sup> <i>P</i>
+and <i>Y</i> →<sup>+</sup> <i>P</i> rendering <i>p</i> necessary. Since this
+is a contradiction, <i>s</i> is unnecessary and the sought-after <i>q</i>.
+<span class="qed">□</span></p></div>
+
+<p class="thm stmt"><b>Theorem 1.</b> A program in SSA form with a reducible
+CFG <i>G</i> without any trivial φ functions is in minimal SSA form.</p>
+
+<p class="thm"><i>Proof.</i> Assume <i>G</i> is not in minimal SSA form and
+contains no trivial φ functions. We choose an unnecessary φ function
+<i>p</i>. Due to Lemma 3, <i>p</i> has an operand <i>q</i>, which is
+unnecessary and does not dominate <i>p</i>. By induction <i>q</i> has an
+unnecessary φ function as operand as well and so on. Since the program only
+has a finite number of operations, there must be a cycle when following the
+<i>q</i> chain. A cycle in the φ functions implies a cycle in <i>G</i>. As
+<i>G</i> is reducible, the control flow cycle contains one entry block, which
+dominates all other blocks in the cycle. Without loss of generality, let
+<i>q</i> be in the entry block, which means it dominates <i>p</i>. Therefore,
+our assumption is wrong and <i>G</i> is either in minimal SSA form or there
+exist trivial φ functions. <span class="qed">□</span></p>
+
+<p>Because our construction algorithm will remove all trivial φ functions,
+the resulting IR must be in minimal SSA form for reducible CFGs.</p>
+
+<h3 id="s4-1"><span class="n">4.1</span>Time Complexity</h3>
+
+<p>We use the following parameters to provide a precise worst-case
+complexity for our construction algorithm:</p>
+<ul class="items">
+<li><i>B</i> denotes the number of basic blocks.</li>
+<li><i>E</i> denotes the number of CFG edges.</li>
+<li><i>P</i> denotes the program size.</li>
+<li><i>V</i> denotes the number of variables in the program.</li>
+</ul>
+
+<p>We start our analysis with the simple SSA construction algorithm
+presented in <a href="#s2-3">Section 2.3</a>. In the worst case, SSA
+construction needs to insert Θ(<i>B</i>) φ functions with Θ(<i>E</i>)
+operands for each variable. In combination with the fact the construction of
+SSA form within all basic block is in Θ(<i>P</i>), this leads to a lower bound
+of <span class="math">Ω(<i>P</i> + (<i>B</i> + <i>E</i>) · <i>V</i>)</span>.</p>
+
+<p>We show that our algorithm matches this lower bound, leading to a
+worst-case complexity of <span class="math">Θ(<i>P</i> + (<i>B</i> +
+<i>E</i>) · <i>V</i>)</span>. Our algorithm requires Θ(<i>P</i>) to fill all
+basic blocks. Due to our variable mapping, we place at most
+<span class="math">O(<i>B</i> · <i>V</i>)</span> φ functions. Furthermore,
+we perform at most <span class="math">O(<i>E</i> · <i>V</i>)</span> recursive
+requests at block predecessors. Altogether, this leads to a worst-case
+complexity of <span class="math">Θ(<i>P</i> + (<i>B</i> + <i>E</i>) ·
+<i>V</i>)</span>.</p>
+
+<p>Next, we consider the on-the-fly optimization of φ functions. Once we
+optimized a φ function, we check whether we can optimize the φ functions that
+use the former one. Since our algorithm constructs at most <i>B</i> ·
+<i>V</i> φ functions, this leads to <span class="math">O(<i>B</i><sup>2</sup>
+· <i>V</i><sup>2</sup>)</span> checks. One check needs to compare at most
+O(<i>B</i>) operands of the φ function. However, using the caching technique
+described in <a href="#s3-1">Section 3.1</a>, the number of checks performed
+for each φ functions amortizes the time for checking the corresponding φ
+function. Thus, the on-the-fly optimization of φ functions can be performed
+in <span class="math">O(<i>B</i><sup>2</sup> · <i>V</i><sup>2</sup>)</span>.</p>
+
+<p>To obtain minimal SSA form, we need to contract SCCs that pass the same
+value. Since we consider only φ functions and their operands, the size of the
+SCCs is in <span class="math">O((<i>B</i> + <i>E</i>) · <i>V</i>)</span>.
+Hence, computing the SCCs for the data flow graph is in
+<span class="math">O(<i>P</i> + (<i>B</i> + <i>E</i>) · <i>V</i>)</span>.
+Computing the sets <i>inner</i> and <i>outer</i> consider each φ function and
+its operands exactly once. Thus, it is also in <span class="math">O((<i>B</i>
++ <i>E</i>) · <i>V</i>)</span>. The same argument applies for the contraction
+of a SCC in case there is only one outer operand. In the other case, we
+iterate the process with a subgraph that is induced by a proper subset of the
+nodes in our SCC. Thus, we need at most <i>B</i> · <i>V</i> iterations. In
+total, this leads to a time complexity in <span class="math">O(<i>P</i> +
+<i>B</i> · (<i>B</i> + <i>E</i>) · <i>V</i><sup>2</sup>)</span> for the
+contraction of SCCs.</p>
+
+<h2 id="s5"><span class="n">5</span>Other Applications of the Algorithm</h2>
+
+<h3 id="s5-1"><span class="n">5.1</span>SSA Reconstruction</h3>
+
+<figure id="f7">
+<div class="panels">
+<div class="panel"><svg width="92" style="max-width:106px; width:106px" role="img"
+ viewBox="0.00 0.00 92.00 157.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 152.8)">
+<g>
+<polygon fill="none" stroke="black" points="55.65,-136.8 26.85,-136.8 26.85,-115.2 55.65,-115.2 55.65,-136.8"/>
+<text xml:space="preserve" text-anchor="start" x="19.35" y="-139.35" font-family="Helvetica,sans-Serif" font-style="italic" font-size="11.00">A</text>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="84.25,-79.2 30.25,-79.2 30.25,-57.6 84.25,-57.6 84.25,-79.2"/>
+<text xml:space="preserve" text-anchor="start" x="47.5" y="-65.4" font-family="Helvetica,sans-Serif" font-size="11.00">v₀: x</text>
+<text xml:space="preserve" text-anchor="start" x="22.75" y="-81.75" font-family="Helvetica,sans-Serif" font-style="italic" font-size="11.00">B</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M44.18,-114.8C46.44,-106.96 49.61,-95.96 52.26,-86.74"/>
+<polygon fill="black" stroke="black" points="54.27,-87.33 53.92,-80.99 50.24,-86.17 54.27,-87.33"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="62.25,-21.6 8.25,-21.6 8.25,0 62.25,0 62.25,-21.6"/>
+<text xml:space="preserve" text-anchor="start" x="18.75" y="-7.8" font-family="Helvetica,sans-Serif" font-size="11.00">use(v₀)</text>
+<text xml:space="preserve" text-anchor="start" x="0" y="-24.15" font-family="Helvetica,sans-Serif" font-style="italic" font-size="11.00">C</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M53.21,-57.2C50.08,-49.29 45.67,-38.14 42,-28.87"/>
+<polygon fill="black" stroke="black" points="43.98,-28.15 39.82,-23.34 40.07,-29.69 43.98,-28.15"/>
+</g>
+<g>
+</g>
+<g>
+<path fill="none" stroke="black" d="M61.47,-57.2C66.09,-46.03 73.38,-28.4 77.38,-18.73"/>
+<polygon fill="black" stroke="black" points="79.28,-19.63 79.64,-13.28 75.4,-18.02 79.28,-19.63"/>
+</g>
+<g>
+</g>
+<g>
+<path fill="none" stroke="black" d="M74.2,-124.84C73.59,-122.83 67.26,-102.15 62.52,-86.63"/>
+<polygon fill="black" stroke="black" points="64.55,-86.1 60.79,-80.98 60.54,-87.33 64.55,-86.1"/>
+</g>
+</g>
+</svg><div class="sub">(a) Original program</div></div>
+<div class="panel"><svg width="120" style="max-width:138px; width:138px" role="img"
+ viewBox="0.00 0.00 120.00 157.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 152.8)">
+<g>
+<polygon fill="none" stroke="black" points="44.65,-136.8 15.85,-136.8 15.85,-115.2 44.65,-115.2 44.65,-136.8"/>
+<text xml:space="preserve" text-anchor="start" x="8.35" y="-139.35" font-family="Helvetica,sans-Serif" font-style="italic" font-size="11.00">A</text>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="62.25,-21.6 8.25,-21.6 8.25,0 62.25,0 62.25,-21.6"/>
+<text xml:space="preserve" text-anchor="start" x="18.75" y="-7.8" font-family="Helvetica,sans-Serif" font-size="11.00">use(v₀)</text>
+<text xml:space="preserve" text-anchor="start" x="0" y="-24.15" font-family="Helvetica,sans-Serif" font-style="italic" font-size="11.00">C</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M30.69,-114.95C31.54,-95.7 33.41,-53.4 34.47,-29.37"/>
+<polygon fill="black" stroke="black" points="36.57,-29.58 34.73,-23.5 32.37,-29.4 36.57,-29.58"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="112.25,-79.2 58.25,-79.2 58.25,-57.6 112.25,-57.6 112.25,-79.2"/>
+<text xml:space="preserve" text-anchor="start" x="75.5" y="-65.4" font-family="Helvetica,sans-Serif" font-size="11.00">v₀: x</text>
+<text xml:space="preserve" text-anchor="start" x="50.75" y="-81.75" font-family="Helvetica,sans-Serif" font-style="italic" font-size="11.00">B</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M76.08,-57.2C68.61,-48.89 57.93,-37.02 49.37,-27.5"/>
+<polygon fill="black" stroke="black" points="50.95,-26.12 45.37,-23.06 47.83,-28.92 50.95,-26.12"/>
+</g>
+<g>
+</g>
+<g>
+<path fill="none" stroke="black" d="M85.25,-57.2C85.25,-46.27 85.25,-29.16 85.25,-19.37"/>
+<polygon fill="black" stroke="black" points="87.35,-19.4 85.25,-13.4 83.15,-19.4 87.35,-19.4"/>
+</g>
+<g>
+</g>
+<g>
+<path fill="none" stroke="black" d="M85.25,-124.84C85.25,-122.83 85.25,-102.15 85.25,-86.63"/>
+<polygon fill="black" stroke="black" points="87.35,-87.05 85.25,-81.05 83.15,-87.05 87.35,-87.05"/>
+</g>
+</g>
+</svg><div class="sub">(b) Optimized control flow</div></div>
+<div class="panel"><svg width="127" style="max-width:146px; width:146px" role="img"
+ viewBox="0.00 0.00 127.00 165.00" xmlns="http://www.w3.org/2000/svg" >
+<g transform="scale(1 1) rotate(0) translate(4 160.96)">
+<g>
+<polygon fill="none" stroke="black" points="64.26,-144.96 10.26,-144.96 10.26,-123.36 64.26,-123.36 64.26,-144.96"/>
+<text xml:space="preserve" text-anchor="start" x="26.38" y="-131.16" font-family="Helvetica,sans-Serif" font-size="11.00">v₁: x&#39;</text>
+<text xml:space="preserve" text-anchor="start" x="2.76" y="-147.51" font-family="Helvetica,sans-Serif" font-style="italic" font-size="11.00">A</text>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="72.27,-29.76 8.25,-29.76 8.25,0 72.27,0 72.27,-29.76"/>
+<text xml:space="preserve" text-anchor="start" x="14.01" y="-17.88" font-family="Helvetica,sans-Serif" font-size="11.00">v₂: φ(v₁, v₀)</text>
+<text xml:space="preserve" text-anchor="start" x="23.76" y="-5.88" font-family="Helvetica,sans-Serif" font-size="11.00">use(v₂)</text>
+<text xml:space="preserve" text-anchor="start" x="0" y="-32.31" font-family="Helvetica,sans-Serif" font-style="italic" font-size="11.00">C</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M37.52,-123.16C38,-104.29 39.05,-63.02 39.71,-37.52"/>
+<polygon fill="black" stroke="black" points="41.8,-37.72 39.86,-31.67 37.6,-37.62 41.8,-37.72"/>
+</g>
+<g>
+<polygon fill="none" stroke="black" points="119.26,-87.36 65.26,-87.36 65.26,-65.76 119.26,-65.76 119.26,-87.36"/>
+<text xml:space="preserve" text-anchor="start" x="82.51" y="-73.56" font-family="Helvetica,sans-Serif" font-size="11.00">v₀: x</text>
+<text xml:space="preserve" text-anchor="start" x="57.76" y="-89.91" font-family="Helvetica,sans-Serif" font-style="italic" font-size="11.00">B</text>
+</g>
+<g>
+<path fill="none" stroke="black" d="M83.44,-65.44C76.37,-57.32 66.22,-45.68 57.54,-35.72"/>
+<polygon fill="black" stroke="black" points="59.16,-34.37 53.63,-31.23 55.99,-37.13 59.16,-34.37"/>
+</g>
+<g>
+</g>
+<g>
+<path fill="none" stroke="black" d="M92.26,-65.44C92.26,-53.45 92.26,-33.79 92.26,-23.19"/>
+<polygon fill="black" stroke="black" points="94.36,-23.49 92.26,-17.49 90.16,-23.49 94.36,-23.49"/>
+</g>
+<g>
+</g>
+<g>
+<path fill="none" stroke="black" d="M92.26,-133C92.26,-130.99 92.26,-110.31 92.26,-94.79"/>
+<polygon fill="black" stroke="black" points="94.36,-95.21 92.26,-89.21 90.16,-95.21 94.36,-95.21"/>
+</g>
+</g>
+</svg><div class="sub">(c) Fixed SSA form</div></div>
+</div>
+<figcaption><b>Fig. 7.</b> We assume that <i>A</i> always jumps via
+<i>B</i> to <i>C</i>. Adjusting <i>A</i>’s jump requires SSA
+reconstruction.</figcaption>
+</figure>
+
+<p>Some transformations like live range splitting, rematerialization or jump
+threading introduce additional definitions for an SSA value. Because this
+violates the SSA property, SSA has to be <i>reconstructed</i>. For the latter
+transformation, we run through an example in order to demonstrate how our
+algorithm can be leveraged for SSA reconstruction.</p>
+
+<p>Consider an analysis determined that the basic block <i>B</i> in
+<a href="#f7">Figure 7a</a> always branches to <i>C</i> when entered from
+<i>A</i>. Thus, we let <i>A</i> directly jump to <i>C</i> (Figure 7b).
+However, definition v<sub>0</sub> does not dominate its use anymore. We can
+fix this issue by first inserting a copy v<sub>1</sub> of v<sub>0</sub> into
+<i>A</i>. Then, we invoke <span class="alg-name">writeVariable(V, <i>A</i>,
+x’)</span> and <span class="alg-name">writeVariable(V, <i>B</i>, x)</span>
+while V is just some handle to refer to the set of definitions, which
+represent the “same variable”. Next, a call to
+<span class="alg-name">readVariableRecursive(V, <i>C</i>)</span> adds a
+necessary φ function and yields v<sub>2</sub> as new definition, which we can
+use to update v<sub>0</sub>’s original use (Figure 7c).</p>
+
+<p>In particular, for jump threading, it is desirable to not depend on
+dominance calculations—as opposed to Cytron et al.’s algorithm: Usually,
+several iterations of jump threading are performed until no further
+improvements are possible. Since jump threading alters control flow in a
+non-trivial way, each iteration would require a re-computation of the
+dominance tree.</p>
+
+<p>Note that SSA reconstruction always runs on complete CFGs. Hence, sealing
+and issues with non-sealed basic blocks do not arise in this setting.</p>
+
+<h3 id="s5-2"><span class="n">5.2</span>CPS Construction</h3>
+
+<p>CPS is a functional programming technique that captures control flow in
+<i>continuations</i>. Continuations are functions, which never return.
+Instead, each continuation invokes another continuation in tail position.</p>
+
+<figure id="f8">
+<div class="panels">
+<div class="panel"><pre><b>int</b> f(<b>int</b> x) {
+  <b>int</b> a;
+  <b>if</b> (x = 0) {
+    a ← 23;
+  } <b>else</b> {
+    a ← 42;
+  }
+
+  <b>return</b> a;
+}</pre><div class="sub">(a) Source program</div></div>
+<div class="panel"><pre><b>int</b> f(<b>int</b> x) {
+
+  <b>if</b> (x = 0) {
+
+  } <b>else</b> {
+
+  }
+  v<sub>0</sub>: φ(23, 42)
+  <b>return</b> v<sub>0</sub>
+}</pre><div class="sub">(b) SSA form</div></div>
+<div class="panel"><pre>f(x : <b>int</b>, ret : <b>int</b> → ⊥) → ⊥ {
+  <b>let</b> then := () → ⊥
+        next(23)
+      else := () → ⊥
+        next(42)
+      next := (a : <b>int</b>) → ⊥
+        ret(a)
+  <b>in</b>
+    <b>branch</b>(x = 0, then, else)
+}</pre><div class="sub">(c) CPS version</div></div>
+</div>
+<figcaption><b>Fig. 8.</b> An imperative program in SSA form and converted
+to a functional CPS program</figcaption>
+</figure>
+
+<p>SSA form can be considered as a restricted form of CPS
+[<a href="#r13">13</a>,<a href="#r3">3</a>]. Our algorithm is also suitable
+to directly convert an imperative program into a functional CPS program
+without the need for a third program representation. Instead of φ
+functions, we have to place parameters in local functions. Instead of adding
+operands to φ functions, we add arguments to the predecessors’ calls. Like
+when constructing SSA form, on-the-fly optimizations, as described in
+<a href="#s3-1">Section 3.1</a>, can be exploited to shrink the program.
+<a href="#f8">Figure 8</a> demonstrates CPS construction.</p>
+
+<p>In a CPS program, we cannot simply remove a φ function. Rather, we would
+have to eliminate a parameter, fix its function’s type and adjust all users
+of this function. As this set of transformations is expensive, it is
+worthwhile to not introduce unnecessary parameters in the first place and
+therefore use the extensions described in <a href="#s3-3">Section
+3.3</a>.</p>
+
+<h2 id="s6"><span class="n">6</span>Evaluation</h2>
+
+<h3 id="s6-1"><span class="n">6.1</span>Comparison to Cytron et al.’s Algorithm</h3>
+
+<p>We implemented the algorithm presented in this paper in LLVM 3.1
+[<a href="#r2">2</a>] to compare it against an existing, highly-tuned
+implementation of Cytron et al.’s algorithm. <a href="#t1">Table 1</a> shows
+the number of constructed instructions for both algorithms. Since LLVM first
+models accesses to local variables with load and stores instructions, we also
+denoted the instructions immediately before SSA construction. In total, SSA
+construction reduces the number of instructions by 25%, which demonstrates
+the significant overhead of the temporary non-SSA IR.</p>
+
+<p>Comparing the number of constructed instructions, we see small
+differences between the results of LLVM’s and our SSA-construction
+algorithm. One reason for the different number of φ functions is the removal
+of redundant SCCs: 3 (out of 11) non-trivial SCCs do not originate from
+irreducible control flow and are not removed by Cytron et al.’s algorithm.
+The remaining difference in the number of φ functions and memory instructions
+stems from minor differences in handling unreachable code. In most
+benchmarks, our algorithm triggers LLVM’s constant folding more often, and
+thus further reduces the overall instruction count. Exploiting more
+on-the-fly optimizations like common subexpression elimination as described
+in <a href="#s3-1">Section 3.1</a> would shrink the overall instruction count
+even further.</p>
+
+<div class="table-wrap" id="t1"><table>
+<caption><b>Table 1.</b> Comparison of instruction counts of LLVM’s normal
+implementation and our algorithm. #mem are alloca, load and store
+instructions. Insn ratio is the quotient between #insn of before SSA
+construction and marker.</caption>
+<thead>
+<tr><th></th><th colspan="3" class="group-l">Before SSA Constr.</th><th colspan="3" class="group-l">After SSA Constr.</th><th colspan="3" class="group-l">Marker</th><th class="group-l">Insn</th></tr>
+<tr><th>Benchmark</th><th class="group-l">#insn</th><th>#mem</th><th>#phi</th><th class="group-l">#insn</th><th>#mem</th><th>#phi</th><th class="group-l">#insn</th><th>#mem</th><th>#phi</th><th class="group-l">ratio</th></tr>
+</thead>
+<tbody>
+<tr><td>gzip</td><td class="group-l">12,038</td><td>5,480</td><td>82</td><td class="group-l">9,187</td><td>2,117</td><td>594</td><td class="group-l">9,179</td><td>2,117</td><td>594</td><td class="group-l">76%</td></tr>
+<tr><td>vpr</td><td class="group-l">40,701</td><td>21,226</td><td>129</td><td class="group-l">27,155</td><td>6,608</td><td>1,201</td><td class="group-l">27,092</td><td>6,608</td><td>1,201</td><td class="group-l">67%</td></tr>
+<tr><td>gcc</td><td class="group-l">516,537</td><td>206,295</td><td>2,230</td><td class="group-l">395,652</td><td>74,736</td><td>12,904</td><td class="group-l">393,554</td><td>74,683</td><td>12,910</td><td class="group-l">76%</td></tr>
+<tr><td>mcf</td><td class="group-l">3,988</td><td>2,173</td><td>14</td><td class="group-l">2,613</td><td>658</td><td>154</td><td class="group-l">2,613</td><td>658</td><td>154</td><td class="group-l">66%</td></tr>
+<tr><td>crafty</td><td class="group-l">44,891</td><td>18,804</td><td>116</td><td class="group-l">36,050</td><td>8,613</td><td>1,466</td><td class="group-l">36,007</td><td>8,613</td><td>1,466</td><td class="group-l">80%</td></tr>
+<tr><td>parser</td><td class="group-l">30,237</td><td>14,542</td><td>100</td><td class="group-l">20,485</td><td>3,647</td><td>1,243</td><td class="group-l">20,467</td><td>3,647</td><td>1,243</td><td class="group-l">68%</td></tr>
+<tr><td>perlbmk</td><td class="group-l">185,576</td><td>86,762</td><td>1,764</td><td class="group-l">140,489</td><td>37,599</td><td>5,840</td><td class="group-l">140,331</td><td>37,517</td><td>5,857</td><td class="group-l">76%</td></tr>
+<tr><td>gap</td><td class="group-l">201,185</td><td>86,157</td><td>4,074</td><td class="group-l">149,755</td><td>29,476</td><td>9,325</td><td class="group-l">149,676</td><td>29,475</td><td>9,326</td><td class="group-l">74%</td></tr>
+<tr><td>vortex</td><td class="group-l">126,097</td><td>65,245</td><td>990</td><td class="group-l">88,257</td><td>25,656</td><td>2,739</td><td class="group-l">88,220</td><td>25,661</td><td>2,737</td><td class="group-l">70%</td></tr>
+<tr><td>bzip2</td><td class="group-l">8,605</td><td>4,170</td><td>9</td><td class="group-l">6,012</td><td>1,227</td><td>359</td><td class="group-l">5,993</td><td>1,227</td><td>359</td><td class="group-l">70%</td></tr>
+<tr><td>twolf</td><td class="group-l">76,078</td><td>38,320</td><td>246</td><td class="group-l">58,737</td><td>18,376</td><td>2,849</td><td class="group-l">58,733</td><td>18,377</td><td>2,849</td><td class="group-l">77%</td></tr>
+<tr class="sum"><td>Sum</td><td class="group-l">1,245,933</td><td>549,174</td><td>9,754</td><td class="group-l">934,392</td><td>208,713</td><td>38,674</td><td class="group-l">931,865</td><td>208,583</td><td>38,696</td><td class="group-l">75%</td></tr>
+</tbody>
+</table></div>
+
+<p>For the runtime comparison of both benchmarks, we count the number of
+executed x86 instructions. <a href="#t2">Table 2</a> shows the counts
+collected by the valgrind instrumentation tool. While the results vary for
+each benchmark, the marker algorithm needs slightly (0.28%) fewer
+instructions in total. All measurements were performed on a Core i7-2600 CPU
+with 3.4 GHz, by compiling the C-programs of the SPEC CINT2000 benchmark
+suite.</p>
+
+<div class="table-wrap" id="t2"><table>
+<caption><b>Table 2.</b> Executed instructions for Cytron et al.’s algorithm
+and the Marker algorithm</caption>
+<thead><tr><th>Benchmark</th><th>Cytron et al.</th><th>Marker</th><th>Marker / Cytron et al.</th></tr></thead>
+<tbody>
+<tr><td>164.gzip</td><td>969,233,677</td><td>967,798,047</td><td>99.85%</td></tr>
+<tr><td>175.vpr</td><td>3,039,801,575</td><td>3,025,286,080</td><td>99.52%</td></tr>
+<tr><td>176.gcc</td><td>25,935,984,569</td><td>26,009,545,723</td><td>100.28%</td></tr>
+<tr><td>181.mcf</td><td>722,918,540</td><td>722,507,455</td><td>99.94%</td></tr>
+<tr><td>186.crafty</td><td>3,653,881,430</td><td>3,632,605,590</td><td>99.42%</td></tr>
+<tr><td>197.parser</td><td>2,084,205,254</td><td>2,068,075,482</td><td>99.23%</td></tr>
+<tr><td>253.perlbmk</td><td>12,246,953,644</td><td>12,062,833,383</td><td>98.50%</td></tr>
+<tr><td>254.gap</td><td>8,358,757,289</td><td>8,339,871,545</td><td>99.77%</td></tr>
+<tr><td>255.vortex</td><td>7,841,416,740</td><td>7,845,699,772</td><td>100.05%</td></tr>
+<tr><td>256.bzip2</td><td>569,176,687</td><td>564,577,209</td><td>99.19%</td></tr>
+<tr><td>300.twolf</td><td>6,424,027,368</td><td>6,408,289,297</td><td>99.76%</td></tr>
+<tr class="sum"><td>Sum</td><td>71,846,356,773</td><td>71,647,089,583</td><td>99.72%</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="s6-2"><span class="n">6.2</span>Effect of On-The-Fly Optimization</h3>
+
+<p>We also evaluated the effects of performing on-the-fly optimizations (as
+described in <a href="#s3-1">Section 3.1</a>) on the speed and quality of
+SSA construction. Our libFirm [<a href="#r1">1</a>] compiler library has
+always featured a variant of the construction algorithms described in this
+paper. There are many optimizations interweaved with the SSA construction.
+The results are shown in <a href="#t3">Table 3</a>. Enabling on-the-fly
+optimizations during construction results in an increased construction time
+of 0.84 s, but the resulting graph has only 88.2% the number of nodes. This
+speeds up later optimizations resulting in an 1.49 s faster overall
+compilation.</p>
+
+<div class="table-wrap" id="t3"><table>
+<caption><b>Table 3.</b> Effect of on-the-fly optimizations on construction
+time and IR size</caption>
+<thead>
+<tr><th></th><th colspan="3" class="group-l">No On-the-fly Optimizations</th><th colspan="3" class="group-l">On-the-fly Optimizations</th></tr>
+<tr><th>Benchmark</th><th class="group-l">Time</th><th>IR Time</th><th>Instructions</th><th class="group-l">Time</th><th>IR Time</th><th>Instructions</th></tr>
+</thead>
+<tbody>
+<tr><td>164.gzip</td><td class="group-l">1.38&nbsp;s</td><td>0.03&nbsp;s</td><td>10,520</td><td class="group-l">1.34&nbsp;s</td><td>0.05&nbsp;s</td><td>9,255</td></tr>
+<tr><td>175.vpr</td><td class="group-l">3.80&nbsp;s</td><td>0.08&nbsp;s</td><td>28,506</td><td class="group-l">3.81&nbsp;s</td><td>0.12&nbsp;s</td><td>26,227</td></tr>
+<tr><td>176.gcc</td><td class="group-l">59.80&nbsp;s</td><td>0.61&nbsp;s</td><td>408,798</td><td class="group-l">59.16&nbsp;s</td><td>0.91&nbsp;s</td><td>349,964</td></tr>
+<tr><td>181.mcf</td><td class="group-l">0.57&nbsp;s</td><td>0.02&nbsp;s</td><td>2,631</td><td class="group-l">0.60&nbsp;s</td><td>0.03&nbsp;s</td><td>2,418</td></tr>
+<tr><td>186.crafty</td><td class="group-l">7.50&nbsp;s</td><td>0.13&nbsp;s</td><td>42,604</td><td class="group-l">7.32&nbsp;s</td><td>0.18&nbsp;s</td><td>37,384</td></tr>
+<tr><td>197.parser</td><td class="group-l">5.54&nbsp;s</td><td>0.06&nbsp;s</td><td>19,900</td><td class="group-l">5.55&nbsp;s</td><td>0.09&nbsp;s</td><td>18,344</td></tr>
+<tr><td>253.perlbmk</td><td class="group-l">25.10&nbsp;s</td><td>0.29&nbsp;s</td><td>143,039</td><td class="group-l">24.79&nbsp;s</td><td>0.41&nbsp;s</td><td>129,337</td></tr>
+<tr><td>254.gap</td><td class="group-l">18.06&nbsp;s</td><td>0.25&nbsp;s</td><td>152,983</td><td class="group-l">17.87&nbsp;s</td><td>0.34&nbsp;s</td><td>132,955</td></tr>
+<tr><td>255.vortex</td><td class="group-l">17.66&nbsp;s</td><td>0.35&nbsp;s</td><td>98,694</td><td class="group-l">17.54&nbsp;s</td><td>0.45&nbsp;s</td><td>92,416</td></tr>
+<tr><td>256.bzip2</td><td class="group-l">1.03&nbsp;s</td><td>0.01&nbsp;s</td><td>6,623</td><td class="group-l">1.02&nbsp;s</td><td>0.02&nbsp;s</td><td>5,665</td></tr>
+<tr><td>300.twolf</td><td class="group-l">7.24&nbsp;s</td><td>0.18&nbsp;s</td><td>60,445</td><td class="group-l">7.20&nbsp;s</td><td>0.27&nbsp;s</td><td>55,346</td></tr>
+<tr class="sum"><td>Sum</td><td class="group-l">147.67&nbsp;s</td><td>2.01&nbsp;s</td><td>974,743</td><td class="group-l">146.18&nbsp;s</td><td>2.86&nbsp;s</td><td>859,311</td></tr>
+</tbody>
+</table></div>
+
+<h3 id="s6-3"><span class="n">6.3</span>Conclusion</h3>
+
+<p>The algorithm has been shown to be as fast as the Cytron et al.’s
+algorithm in practice. However, if the algorithm is combined with on-the-fly
+optimizations, the overall compilation time is reduced. This makes the
+algorithm an interesting candidate for just-in-time compilers.</p>
+
+<h2 id="s7"><span class="n">7</span>Related Work</h2>
+
+<p>SSA form was invented by Rosen, Wegman, and Zadeck [<a href="#r15">15</a>]
+and became popular after Cytron et al. [<a href="#r10">10</a>] presented an
+efficient algorithm for constructing it. This algorithm can be found in all
+textbooks presenting SSA form and is used by the majority of compilers. For
+each variable, the iterated dominance frontiers of all blocks containing a
+definition is computed. Then, a rewrite phase creates new variable numbers,
+inserts φ functions and patches users. The details necessary for this paper
+were already discussed in <a href="#s1">Section 1</a>.</p>
+
+<p>Choi et al. [<a href="#r7">7</a>] present an extension to the previous
+algorithm that constructs minimal and pruned SSA form. It computes liveness
+information for each variable <i>v</i> and inserts a φ function for <i>v</i>
+only if <i>v</i> is live at the corresponding basic block. This technique can
+also be applied to other SSA construction algorithms to ensure pruned SSA
+form, but comes along with the costs of computing liveness information.</p>
+
+<p>Briggs et al. [<a href="#r6">6</a>] present semi-pruned SSA form, which
+omits the costly liveness analysis. However, they only can prevent the
+creation of dead φ functions for variables that are local to a basic
+block.</p>
+
+<p>Sreedhar and Gao [<a href="#r16">16</a>] present a data structure, called
+DJ graph, that enhances the dominance tree with edges from the CFG. Compared
+to computing iterated dominance frontiers for each basic block, this data
+structure is only linear in the program size and allows to compute the blocks
+where φ functions need to be placed in linear time per variable. This gives
+an SSA construction algorithm with cubic worst-case complexity in the size of
+the source program.</p>
+
+<p>There are also a range of construction algorithms, which aim for
+simplicity instead. Brandis and Mössenböck [<a href="#r5">5</a>] present a
+simple SSA construction algorithm that directly works on the AST like our
+algorithm. However, their algorithm is restricted to structured control flow
+(no gotos) and does not construct pruned SSA form. Click and Paleczny
+[<a href="#r8">8</a>] describe a graph-based SSA intermediate representation
+used in the Java HotSpot server compiler [<a href="#r14">14</a>] and an
+algorithm to construct this IR from the AST. Their algorithm is in the spirit
+as the one of Brandis and Mössenböck and thus does construct neither pruned
+nor minimal SSA form. Aycock and Horspool present an SSA construction
+algorithm that is designed for simplicity [<a href="#r4">4</a>]. They place a
+φ function for each variable at each basic block. Afterwards they employ the
+following rules to remove φ functions:</p>
+<ol>
+<li>Remove φ functions of the form <span class="math"><i>v<sub>i</sub></i> =
+φ(<i>v<sub>i</sub></i>, …, <i>v<sub>i</sub></i>)</span>.</li>
+<li>Substitute φ functions of the form <span class="math"><i>v<sub>i</sub></i>
+= φ(<i>v</i><sub><i>i</i><sub>1</sub></sub>, …,
+<i>v</i><sub><i>i</i><sub><i>n</i></sub></sub>)</span> with
+<span class="math"><i>i</i><sub>1</sub>, …, <i>i<sub>n</sub></i> ∈ {<i>i</i>,
+<i>j</i>}</span> by <i>v<sub>j</sub></i>.</li>
+</ol>
+<p>This results in minimal SSA form for reducible programs. The obvious
+drawback of this approach is the overhead of inserting φ functions at each
+basic block. This also includes basic blocks that are prior to every basic
+block that contains a real definition of the corresponding variable.</p>
+
+<h2 id="s8"><span class="n">8</span>Conclusions</h2>
+
+<p>In this paper, we presented a novel, simple, and efficient algorithm for
+SSA construction. In comparison to existing algorithms it has several
+advantages: It does not require other analyses and transformations to
+produce minimal (on reducible CFGs) and pruned SSA form. It can be directly
+constructed from the source language without passing through a non-SSA CFG.
+It is well suited to perform several standard optimizations (constant
+folding, value numbering, etc.) already during SSA construction. This reduces
+the footprint of the constructed program, which is important in scenarios
+where compilation time is of the essence. After IR construction, a post pass
+ensures minimal SSA form for arbitrary control flow. Our algorithm is also
+useful for SSA reconstruction where, up to now, standard SSA construction
+algorithms where not directly applicable. Finally, we proved that our
+algorithm always constructs pruned and minimal SSA form.</p>
+
+<p>In terms of performance, a non-optimized implementation of our algorithm
+is slightly faster than the highly-optimized implementation of Cytron et
+al.’s algorithm in the LLVM compiler, measured on the SPEC CINT2000 benchmark
+suite. We expect that after fine-tuning our implementation, we can improve
+the performance even more.</p>
+
+<p><b>Acknowledgments</b> We thank the anonymous reviewers for their helpful
+comments. This work was partly supported by the German Research Foundation
+(DFG) as part of the Transregional Collaborative Research Centre “Invasive
+Computing” (SFB/TR 89).</p>
+
+<h2 id="refs">References</h2>
+<ol class="refs">
+<li id="r1">libFirm – The FIRM intermediate representation library, http://libfirm.org</li>
+<li id="r2">The LLVM compiler infrastructure project, http://llvm.org</li>
+<li id="r3">Appel, A.W.: SSA is functional programming. SIGPLAN Notices 33(4), 17–20 (Apr 1998)</li>
+<li id="r4">Aycock, J., Horspool, N.: Simple generation of static single-assignment form. In: Compiler Construction, Lecture Notes in Computer Science, vol. 1781, pp. 110–125. Springer (2000)</li>
+<li id="r5">Brandis, M.M., Mössenböck, H.: Single-pass generation of static single-assignment form for structured languages. ACM Trans. Program. Lang. Syst. 16(6), 1684–1698 (Nov 1994)</li>
+<li id="r6">Briggs, P., Cooper, K.D., Harvey, T.J., Simpson, L.T.: Practical improvements to the construction and destruction of static single assignment form. Softw. Pract. Exper. 28(8), 859–881 (Jul 1998)</li>
+<li id="r7">Choi, J.D., Cytron, R., Ferrante, J.: Automatic construction of sparse data flow evaluation graphs. In: Proceedings of the 18th ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages. pp. 55–66. POPL ’91, ACM, New York, NY, USA (1991)</li>
+<li id="r8">Click, C., Paleczny, M.: A simple graph-based intermediate representation. In: Papers from the 1995 ACM SIGPLAN workshop on Intermediate representations. pp. 35–49. IR ’95, ACM, New York, NY, USA (1995)</li>
+<li id="r9">Cocke, J.: Programming languages and their compilers: Preliminary notes. Courant Institute of Mathematical Sciences, New York University (1969)</li>
+<li id="r10">Cytron, R., Ferrante, J., Rosen, B.K., Wegman, M.N., Zadeck, F.K.: Efficiently computing static single assignment form and the control dependence graph. TOPLAS 13(4), 451–490 (Oct 1991)</li>
+<li id="r11">Eswaran, K.P., Tarjan, R.E.: Augmentation problems. SIAM J. Comput. 5(4), 653–665 (Dec 1976)</li>
+<li id="r12">Hecht, M.S., Ullman, J.D.: Characterizations of reducible flow graphs. J. ACM 21(3), 367–375 (Jul 1974)</li>
+<li id="r13">Kelsey, R.A.: A correspondence between continuation passing style and static single assignment form. SIGPLAN Not. 30, 13–22 (Mar 1995)</li>
+<li id="r14">Paleczny, M., Vick, C., Click, C.: The Java HotSpot™ server compiler. In: Symposium on Java™ Virtual Machine Research and Technology Symposium. pp. 1–12. JVM’01, USENIX Association, Berkeley, CA, USA (2001)</li>
+<li id="r15">Rosen, B.K., Wegman, M.N., Zadeck, F.K.: Global value numbers and redundant computations. In: Proceedings of the 15th ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages. pp. 12–27. POPL ’88, ACM Press, New York, NY, USA (1988)</li>
+<li id="r16">Sreedhar, V.C., Gao, G.R.: A linear time algorithm for placing φ-nodes. In: Proceedings of the 22nd ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages. pp. 62–73. POPL ’95, ACM, New York, NY, USA (1995)</li>
+<li id="r17">Tarjan, R.E.: Depth-first search and linear graph algorithms. SIAM Journal Computing 1(2), 146–160 (1972)</li>
+</ol>
+
+</body>
+</html>
